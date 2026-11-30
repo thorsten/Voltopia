@@ -11,13 +11,13 @@ task 5 needs 2–4, task 6 needs 3–5.
 ## Task 1 — OSM parser (`src/import/osm.ts`)
 
 - `src/import/osm.ts`, DOM-free: `export interface OsmData { nodes:
-Map<string, [lon, lat]>; ways: OsmWay[]; relations: OsmRelation[];
-bounds: [w, s, e, n] | null }`, `OsmWay { id; refs: string[]; tags:
-Record<string, string> }`, `OsmRelation { outer: string[]; tags }`
+  Map<string, [lon, lat]>; ways: OsmWay[]; relations: OsmRelation[];
+  bounds: [w, s, e, n] | null }`, `OsmWay { id; refs: string[]; tags:
+  Record<string, string> }`, `OsmRelation { outer: string[]; tags }`
   (multipolygons only). `export function parseOsm(xml: string):
-OsmData` — one pass each over `<node`, `<way`, `<relation` as in
+  OsmData` — one pass each over `<node`, `<way`, `<relation` as in
   `scripts/probe-osm.mjs`, plus `unescapeXml` for `&amp; &lt; &gt;
-&quot; &apos;` and numeric entities in tag values. Throws
+  &quot; &apos;` and numeric entities in tag values. Throws
   `OsmImportError('notOsm')` when no `<osm` root or no way is found.
 - Fixture: port the spike's `/tmp/osm/make-fixture.mjs` to
   `scripts/make-osm-fixture.mjs` and commit its output as
@@ -33,21 +33,21 @@ OsmData` — one pass each over `<node`, `<way`, `<relation` as in
 
 - `src/shared/types.ts`: `export interface TownLayout` per spec
   (typed arrays, `name`, `bbox`) and `export interface TownOrigin
-{ source: 'osm'; name: string | null; bbox: [number, number, number,
-number] }`.
+  { source: 'osm'; name: string | null; bbox: [number, number, number,
+  number] }`.
 - `src/import/config.ts`: `OSM_IMPORT` — the tag tables (avenue,
   street, pedestrian sets; landuse → zone map; water / forest tag
   sets), `maxBoxKm: 20`, `riverWidthTiles: 1`. Rasteriser tuning is
   import config, not `BALANCE`; the settling thresholds are sim
   pacing and live in `BALANCE.osmImport = { buildingsPerDensity:
-[1, 3, 6] }` (initial guess, tuned in task 6).
+  [1, 3, 6] }` (initial guess, tuned in task 6).
 - `src/import/rasterise.ts`: `export function rasteriseTown(data:
-OsmData, size: number): { layout: TownLayout; report: ImportReport }`
+  OsmData, size: number): { layout: TownLayout; report: ImportReport }`
   with `ImportReport { metresPerTile; widthM; heightM; counts:
-Record<'street'|'avenue'|'pedestrian'|'rail'|'river'|'lake'|'forest'|
-'residential'|'commercial'|'retail'|'industrial'|'buildings', number>;
-roadComponents; droppedZones; thinned; skippedHighways:
-Record<string, number> }`. Steps in order: projection (square box,
+  Record<'street'|'avenue'|'pedestrian'|'rail'|'river'|'lake'|'forest'|
+  'residential'|'commercial'|'retail'|'industrial'|'buildings', number>;
+  roadComponents; droppedZones; thinned; skippedHighways:
+  Record<string, number> }`. Steps in order: projection (square box,
   throw `OsmImportError('boxTooLarge')` over `maxBoxKm`) → areas
   largest-first (scanline, even-odd; `area=no` skipped) → river lines →
   rail lines → roads (streets then avenues, pedestrian flag) → terrain
@@ -81,9 +81,9 @@ Record<string, number> }`. Steps in order: projection (square box,
   exclusive with `scenario`).
 - `src/sim/scenarios/stamp.ts`: `stampRail(state, tiles)` (via
   `buildRail`, verify `layers.rail !== 0`) and `stampLanes(state,
-tiles, kind)` (via `buildLanes`, verify `roadLane`).
+  tiles, kind)` (via `buildLanes`, verify `roadLane`).
 - `src/sim/importTown.ts`: `export function validateTownLayout(layout:
-unknown, size: number): layout is TownLayout` (size in `MAP_SIZES`,
+  unknown, size: number): layout is TownLayout` (size in `MAP_SIZES`,
   every array a `Uint8Array` of `size²`, road ≤ 2, zone ≤ 4, density ≤
   3, terrain ≤ 3, forest ≤ `BALANCE.forest.maxStage`) and
   `applyTownLayout(state, layout)`: copy terrain and forest, elevation
@@ -96,8 +96,8 @@ unknown, size: number): layout is TownLayout` (size in `MAP_SIZES`,
 - `src/sim/engine.ts` init: new branch `else if (command.layout)`
   after `scenario`: if `validateTownLayout` fails → fall through to the
   seeded free city and return `[{ type: 'rejected', reason:
-'invalidLayout' }]`; else `createSimState(seed, layout.size,
-startingMoney)`, `disasterScale`, `sandbox` as for free play,
+  'invalidLayout' }]`; else `createSimState(seed, layout.size,
+  startingMoney)`, `disasterScale`, `sandbox` as for free play,
   `generateGeothermal` + `discoverGeothermalFields`, `applyTownLayout`.
   (No `generateTerrain`/`generateWater`/`generateForest`.)
 - `src/sim/state.ts`: `origin?: TownOrigin` on `SimState`; serialise
@@ -126,11 +126,11 @@ startingMoney)`, `disasterScale`, `sandbox` as for free play,
 - `src/import/config.ts` gains `nominatimUrl`, `overpassEndpoints`
   (`https://overpass-api.de/api/interpreter`,
   `https://overpass.kumi.systems/api/interpreter`), `sideKm: [2.5,
-3.5, 5]`, `overpassTimeoutS: 60`, `searchMinIntervalMs: 1000`.
+  3.5, 5]`, `overpassTimeoutS: 60`, `searchMinIntervalMs: 1000`.
 - `src/import/fetch.ts`, DOM-free, every function takes `{ fetch }`
   (defaults to `globalThis.fetch`):
   - `buildOverpassQuery(bbox): string` — `[out:xml][timeout:60]
-[bbox:S,W,N,E];` then a union built from the same tag tables the
+    [bbox:S,W,N,E];` then a union built from the same tag tables the
     rasteriser uses (`OSM_IMPORT`): highway regex, `railway=rail`,
     waterway regex, `natural` water/wood, `water`, landuse regex,
     `building`, multipolygon relations for water / wood / forest /
@@ -140,7 +140,7 @@ startingMoney)`, `disasterScale`, `sandbox` as for free play,
     `GET nominatim/search?q=&format=jsonv2&limit=8&accept-language=`,
     hits mapped to `{ name, displayName, type, lat, lon }` (`name` =
     first part of `display_name`), HTTP error → `OsmImportError
-('searchFailed')`, empty → `[]`. A module-level gate delays a call
+    ('searchFailed')`, empty → `[]`. A module-level gate delays a call
     that comes within `searchMinIntervalMs` of the previous one.
   - `fetchTown(bbox, deps, signal): Promise<string>` — POST
     `data=<query>` to each endpoint in turn; retry on network error,
@@ -189,14 +189,14 @@ startingMoney)`, `disasterScale`, `sandbox` as for free play,
   a random one).
 - `src/ui/HudConsole.tsx` (or wherever the HUD footer lives — check
   `App.tsx` bottom bar): `OsmAttribution` when `stats.origin?.source
-=== 'osm'`: "© OpenStreetMap contributors", link to
+  === 'osm'`: "© OpenStreetMap contributors", link to
   `https://www.openstreetmap.org/copyright`, testid `osm-attribution`;
   in the native app the link goes through `platform.ts` (opener
   plugin), as other external links do.
 - `src/ui/ImprintPage.tsx`: ODbL paragraph and the Nominatim/Overpass
   data-flow paragraph; the import section links to the imprint.
 - `src/ui/SavesPage.tsx`: default name of a new slot = `stats.origin
-?.name` when set.
+  ?.name` when set.
 - `src/ui/useSimBridge.ts`: pass `options.layout` into `init`.
 - i18n EN + DE: `newGame.import.*` (title, search placeholder and
   button, no results, service note, side labels, load/cancel, file

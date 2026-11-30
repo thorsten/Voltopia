@@ -26,7 +26,7 @@ has no consequence. Finance adds three levers and makes debt real:
   one, which is intended; tests that assert exact plant prices read
   them through `plantPrice()` or pin the pot to 0.
 - Time unit: an in-game year is 20 days (`seasonsPerYear ×
-daysPerSeason`). Rates are configured per year and applied per tick
+  daysPerSeason`). Rates are configured per year and applied per tick
   (`rate / (20 × TICKS_PER_DAY)`), simple interest on the outstanding
   amount — no compounding within a tick.
 - Rates are fixed when credit is taken; the rating only affects new

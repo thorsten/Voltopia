@@ -33,7 +33,12 @@ export const SCENARIO_IDS = ['island', 'dunkelflaute', 'oldTown', 'stormSeason']
 export type ScenarioId = (typeof SCENARIO_IDS)[number];
 
 export type ScenarioMetric =
-  'population' | 'money' | 'deficitTicks' | 'importedEnergy' | 'renewableShare' | 'suppliedShare';
+  | 'population'
+  | 'money'
+  | 'deficitTicks'
+  | 'importedEnergy'
+  | 'renewableShare'
+  | 'suppliedShare';
 
 export type Condition =
   | { kind: 'goal'; id: GoalId }

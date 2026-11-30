@@ -31,9 +31,9 @@ oxfmt.
 - Every `InstancedMesh` sets `frustumCulled = false` (instance transforms
   span the grid; the base-geometry bounds would cull them).
 - Recipes are deterministic in `(zone, density, variant, index,
-streetFace)`; no `Math.random`.
+  streetFace)`; no `Math.random`.
 - At most 8 parts per tile; per-kind maxima `Box 7, GableRoof 2,
-HipRoof 1, Cylinder 2` (`MAX_PARTS_PER_KIND`), proven by test over all
+  HipRoof 1, Cylinder 2` (`MAX_PARTS_PER_KIND`), proven by test over all
   zones, densities, variants, faces and tile indices 0..4095.
 - No part leaves the 0.86 footprint (|offset| + half-size ≤ 0.43 in x
   and z) or sinks below y = 0.

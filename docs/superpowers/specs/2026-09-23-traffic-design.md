@@ -90,7 +90,7 @@ tiles, avenue = false)`:
   when `avenue` is true (upgrade). Existing avenue tiles are skipped.
 - Cost per tile: new avenue `avenuePerTile` (river: `avenueBridgePerTile`);
   upgrade `avenuePerTile − roadPerTile` (river: `avenueBridgePerTile −
-bridgePerTile`); street as today.
+  bridgePerTile`); street as today.
 - Sets `roadClass` (0 for streets, 1 for avenues), keeps the road mask
   logic unchanged (an avenue connects to a street like any road).
 - Bulldozing a road tile clears `roadClass` to 0.

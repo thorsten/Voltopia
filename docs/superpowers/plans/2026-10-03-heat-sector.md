@@ -100,7 +100,7 @@ field, one overlay, two build tools, one goal, agent tools.
   `storeLossPerTick`; `state.layers.heated: Uint8Array`;
   `state.heatStored: number`; `state.goalProgress.warmWinterTicks`;
   `state.lastEnergy.{heatPumpConsumption, networkHeat, heatFallback,
-heatStoreCharge, heatCop}`; `PlantCensus.{heatPlants, heatStores}`;
+  heatStoreCharge, heatCop}`; `PlantCensus.{heatPlants, heatStores}`;
   `totalHeatCapacity(state): number`; `TileDiff.heated`;
   `SaveGame.heatStored?`, `SaveGame.warmWinterTicks?`; `EnergyStats`
   gains `consumption.heatPumps`, `networkHeat`, `heatFallback`,
@@ -1185,7 +1185,7 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 - Consumes: `heatStep`, `chargeHeatStore`, `IDLE_HEAT`, `HeatTickResult` (`./heat.ts`), `HEATED_SERVED`, `totalHeatCapacity`.
 - Produces: `EnergyTickInput.heat?: HeatTickResult` (defaults to
   `IDLE_HEAT`); `state.lastEnergy.heatPumpConsumption / networkHeat /
-heatFallback / heatStoreCharge / heatCop` are written every tick;
+  heatFallback / heatStoreCharge / heatCop` are written every tick;
   `GlobalStats.energy` carries the seven heat fields.
 
 - [ ] **Step 1: Write the failing tests**

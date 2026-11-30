@@ -101,7 +101,7 @@ Made with the user during brainstorming:
   rocks become more likely with slope and elevation. Props stand at
   `surfaceY` of their own spot, scale and yaw by hash.
 - Two `InstancedMesh` (bush, rock), `surfaceMaterial({ vertexColors:
-true })`, cast and receive shadows, `frustumCulled = false`, bounded
+  true })`, cast and receive shadows, `frustumCulled = false`, bounded
   uploads. A change to any tile's free-ness rebuilds the props (cost
   proportional to free tiles with props, which are already cached per
   tile).

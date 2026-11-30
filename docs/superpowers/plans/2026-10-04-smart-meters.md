@@ -33,7 +33,7 @@ oxfmt.
 - The e2e test clicks `data-testid="smart-charging"` and expects the
   input to become checked: keep that test id on the rollout checkbox.
 - `pnpm format` after every edit; hook runs `pnpm typecheck && pnpm lint
-&& pnpm format:check && pnpm test`; never `--no-verify`. Transient 30 s
+  && pnpm format:check && pnpm test`; never `--no-verify`. Transient 30 s
   timeouts under load: retry once.
 - Coverage ≥ 90 % on `src/sim` and `src/shared`.
 

@@ -9,22 +9,22 @@ commit.
 
 - Move the step shape out of `Tutorial.tsx` into a shared
   `src/ui/coachSteps.ts`: `export interface CoachStep { id; title;
-body; isComplete?(stats) }` (Tutorial imports it).
+  body; isComplete?(stats) }` (Tutorial imports it).
 - `src/ui/intros.ts`:
   - `export const INTRO_TUNING = { smartMetersMinPopulation: 150,
-eveningStartHour: 17, eveningEndHour: 22, heatingShare: 0.15,
-sustainTicks: 40, meterCoverageStep: 0.1 }` (sustain = one in-game
+    eveningStartHour: 17, eveningEndHour: 22, heatingShare: 0.15,
+    sustainTicks: 40, meterCoverageStep: 0.1 }` (sustain = one in-game
     hour, `TICKS_PER_DAY / 24`).
   - `export type IntroId = 'smartMeters' | 'demandResponse' | 'islands'
-| 'hydrogen' | 'heat'`; `export const INTROS: Intro[]` in spec table
+    | 'hydrogen' | 'heat'`; `export const INTROS: Intro[]` in spec table
     order, each `{ id, trigger(stats): boolean, steps: CoachStep[] }`
     exactly per the spec table. Total consumption for the heat share =
     sum of `energy.consumption` fields the energy panel sums (see
     `EnergyPanel.tsx`), guard divide-by-zero.
   - Sustain tracker: `export interface IntroTriggerState { lastTick:
-number; held: Record<IntroId, number> }`, `createIntroTriggerState()`,
+    number; held: Record<IntroId, number> }`, `createIntroTriggerState()`,
     `nextIntroToShow(state, stats, seen: ReadonlySet<IntroId>):
-IntroId | null` — counts consecutive ticks (by `stats.tick` delta,
+    IntroId | null` — counts consecutive ticks (by `stats.tick` delta,
     so a duplicate stats object for the same tick does not double
     count; a false trigger resets to 0), returns the first unseen intro
     whose counter reached `sustainTicks`. Mutates `state`.

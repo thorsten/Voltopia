@@ -97,7 +97,7 @@ chimney), door on the street face for residential.
   behind the glass, a dark glass plane, a mullion cross (two thin
   planes) and a sill Box below; vertex colours (`FRAME`, `GLASS`,
   `SILL`), ≤ 48 vertices; every visible element sits `WINDOW_PROUD
-(0.004)` in front of the façade so nothing z-fights.
+  (0.004)` in front of the façade so nothing z-fights.
 - `windowFrames` — new lit `InstancedMesh` with
   `surfaceMaterial({ vertexColors: true })`, `frustumCulled = false`,
   `receiveShadow`, no `castShadow`; visible day and night; one instance

@@ -301,7 +301,7 @@ export class GameRenderer {
     // No canvas MSAA: the PostChain's multisampled target antialiases the scene.
     this.webgl = new THREE.WebGLRenderer({ antialias: false });
     this.webgl.shadowMap.enabled = true;
-    this.webgl.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.webgl.shadowMap.type = THREE.PCFShadowMap;
     // No tone curve (spec decision): the OutputPass only converts to sRGB.
     this.webgl.toneMapping = THREE.NoToneMapping;
     this.webgl.setPixelRatio(Math.min(window.devicePixelRatio, 2));

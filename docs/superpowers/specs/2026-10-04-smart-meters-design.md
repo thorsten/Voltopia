@@ -218,7 +218,7 @@ identical to today. No randomness is added.
   averages it like consumption. History is in-memory only.
 - `GlobalStats` replaces `smartCharging: boolean` with
   `smartMeters: { active: boolean; metered: number; buildings: number;
-coverage: number; costPerMeter: number }`. The old boolean was deleted
+  coverage: number; costPerMeter: number }`. The old boolean was deleted
   outright when the agent tool was cut over (nothing reads it any more);
   only `SaveGame`/`SaveGameJson` keep an optional legacy
   `smartCharging?: boolean` for migrating old saves.

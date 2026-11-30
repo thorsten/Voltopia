@@ -76,13 +76,13 @@ Decisions made with the user:
   `hasLineAttached` moves here from `inspect.ts` (which imports it
   back). `isIsolatedPlant` returns false for non-plant tiles and
   non-supply plants; otherwise `!hasLineAttached && no tile with
-tileType Empty and density > 0 within lineSupplyRadius`. Damage is
+  tileType Empty and density > 0 within lineSupplyRadius`. Damage is
   not consulted: isolation is about geometry, damage has its own
   overlay and icon.
 
 - `src/sim/energy.ts` — `energyStep` gains a loop over supply plants
   after the building loop: `setSupplied(state, i, isIsolatedPlant(state, i)
-? SupplyStatus.NotConnected : SupplyStatus.Supplied)`. `setSupplied`
+  ? SupplyStatus.NotConnected : SupplyStatus.Supplied)`. `setSupplied`
   already marks the tile dirty only on change, so an unchanged plant
   costs no diff. `placePlant` sets the same status right after placing
   a supply plant so the first diff is correct (no one-tick red flash).
@@ -98,7 +98,7 @@ tileType Empty and density > 0 within lineSupplyRadius`. Damage is
 
 - `src/render/iconsMesh.ts` — the icon condition becomes "building with
   supply trouble OR isolated supply plant" (`tileType === Plant &&
-isSupplySource(plantType) && supplied === NotConnected`). Plant icons
+  isSupplySource(plantType) && supplied === NotConnected`). Plant icons
   are permanent (no linger) and tinted `COLOR_ISOLATED_PLANT = 0x7fa7c9`
   (blue-grey), distinct from the red building bolt and the orange
   undersupply bolt. A plant that stops being isolated loses its icon on
@@ -137,7 +137,7 @@ isSupplySource(plantType) && supplied === NotConnected`). Plant icons
 
 - `src/agent/tools.ts` — `FIND_KINDS` gains `isolated_plant`
   (`tileType === Plant && isSupplySource(plantType) && supplied ===
-NotConnected`, evaluated on the tile mirror, which already carries
+  NotConnected`, evaluated on the tile mirror, which already carries
   `plantType` and `supplied`); the `find_tiles` description lists it.
 - `docs/agent-tools.md` — the `find_tiles` row lists the new kind and a
   sentence explains isolation.

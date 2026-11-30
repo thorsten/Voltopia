@@ -156,17 +156,17 @@ position, heading and path (the `Mover` interface below).
 3. **Charging.** A van `AtDepot` with `charge < 1` charges when the
    depot tile is energised (`isTileConnected`) and (smart charging off,
    or a surplus is available as in `vehiclesStep`, or `charge <
-smartChargeFloor`). Sets `charging`, adds `chargeRatePerTick`.
+   smartChargeFloor`). Sets `charging`, adds `chargeRatePerTick`.
 4. **Dispatch.** A van `AtDepot` with `dwellTicks === 0`, `charge >=
-minTripCharge`, inside the delivery window, starts a tour if
+   minTripCharge`, inside the delivery window, starts a tour if
    `planTour` returns at least one stop.
 5. **Move.** A `Driving` van advances along `path` with the car
    movement rules (`driveAlongPath` logic: lane capacity, `waitTicks`,
    `maxWaitTicks`, avenue speed factor) at `speedTilesPerSecond ×
-speedFactor`, draining `batteryDrainPerTile`. Reaching `stops[0]`:
+   speedFactor`, draining `batteryDrainPerTile`. Reaching `stops[0]`:
    if it is `depotRoad`, the van becomes `AtDepot` with `dwellTicks =
-turnaroundTicks`; otherwise `Unloading` with `dwellTicks =
-unloadTicks`.
+   turnaroundTicks`; otherwise `Unloading` with `dwellTicks =
+   unloadTicks`.
 6. **Unload.** When `dwellTicks` reaches 0 on an `Unloading` van, every
    retail building tile 4-adjacent to the van's road tile gets
    `deliveryAge = 0` (and is marked dirty if its state changed), the
@@ -278,7 +278,7 @@ redraws.
   is saturated. `TileInfo.deliveryAgeTicks: number`.
 - Depot: vans at depot / driving / charging, shops within reach (count
   from `roadDistances`), plus the usual plant rows. `TileInfo.depot?:
-{ vansTotal; vansDriving; vansCharging; shopsInReach }`.
+  { vansTotal; vansDriving; vansCharging; shopsInReach }`.
 
 ### Goal
 

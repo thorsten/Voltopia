@@ -115,7 +115,7 @@ above the tile's ground, with `maxCornerY` as the ground of the deck
 and ramp tiles so a sloped site does not tilt the deck).
 
 - **Deck tile:** the road pad and lines are drawn at `ground +
-OVERPASS_LIFT`, on a deck slab like the river bridges (`DECK_COLOR`),
+  OVERPASS_LIFT`, on a deck slab like the river bridges (`DECK_COLOR`),
   with railings along both sides of the road. The deck is a box with
   the full road width; the space under it is open so the track shows.
   No kerbs, no zebra crossing, no lamp, no bus shelter on the deck.

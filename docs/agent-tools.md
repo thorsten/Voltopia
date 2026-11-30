@@ -111,7 +111,7 @@ game this way (see the e2e test "agent tools drive the game").
   passenger and freight trains of its whole connected track network
   only while its tile is energised (within `lineSupplyRadius` of an
   energised line or supply plant — its catenary feed). Use `find_tiles
-rail_yard_without_grid` to spot a dark yard. `get_game_overview`'s
+  rail_yard_without_grid` to spot a dark yard. `get_game_overview`'s
   `rail` block reports `networks`, `trackTiles`, `stations`,
   `stationsServed`, `terminals`, `terminalsLoading`,
   `terminalsUnloading`, `yards`, `trainsRunning`, `trainsStalled`,

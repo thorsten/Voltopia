@@ -120,7 +120,7 @@ fallbacks stay as a safety net but are not relied on.
     returns all four.
   - `industrial = normalize(targetIndustrial − industrialJobs, max(…))`
     with `targetIndustrial = retailJobs × industrialPerRetailJob ×
-demandHeadroom`.
+    demandHeadroom`.
 - `demandFor` returns `demand.industrial` for the zone. Spawn,
   densify, decay and the happiness gate apply unchanged. There is no
   delivery gate for factories (`isShopSupplied` stays retail-only).
@@ -132,7 +132,7 @@ demandHeadroom`.
 - The balance loop keeps `businessDemand` for Commercial + Retail and
   adds `industrialDemand`. `contractedBuildings` counts all three.
 - `shedPool = shedShare × businessDemand + industrialShedShare ×
-industrialDemand`. Dispatch, call budget, billing and stats are
+  industrialDemand`. Dispatch, call budget, billing and stats are
   untouched; the pool is simply bigger at night.
 - The smart-meter flexible pool is built from total `buildingDemand`
   and takes industry along automatically. No special case.
@@ -162,7 +162,7 @@ industrialDemand`. Dispatch, call budget, billing and stats are
   detours cannot relabel the tour.
 - Vans are not persisted, so `pickup` needs no save handling.
 - `SimState.goods = { localToursToday, importedToursToday, partialDay,
-lastDay }`. At the day boundary `deliveriesStep` copies the day's two
+  lastDay }`. At the day boundary `deliveriesStep` copies the day's two
   counters and `partialDay` into `goods.lastDay` (as `lastDay.partial`)
   and zeros them; `goalsStep` reads `lastDay` on the same tick and
   requires `!lastDay.partial`. `deserializeState` sets `partialDay` from

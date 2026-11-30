@@ -157,8 +157,8 @@ and subtracts it in `net`, the same way `smartMeters` is handled.
 
 - `EnergyStats.consumption` gains `shed` (energy shed this tick).
 - `GlobalStats` gains `demandResponse: { active: boolean; pool: number;
-shed: number; callHoursLeft: number; contractedBuildings: number;
-retainerPerBuildingPerDay: number; activationPrice: number }`.
+  shed: number; callHoursLeft: number; contractedBuildings: number;
+  retainerPerBuildingPerDay: number; activationPrice: number }`.
 - `GlobalStats.budget` gains `demandResponse`.
 
 ### Goal (`src/sim/goals.ts`)

@@ -156,16 +156,16 @@ adds `energy.consumption.cooling`.
 - `energy.cooling`: `❄️ Cooling` / `❄️ Kühlung`
 - `goal.summerResilience.title`: `Heat-proof` / `Hitzefest`
 - `goal.summerResilience.body`: `Get through a whole summer without a
-single undersupplied tick (50+ residents).` / `Überstehe einen ganzen
-Sommer ohne einen einzigen unterversorgten Tick (50+ Einwohner).`
+  single undersupplied tick (50+ residents).` / `Überstehe einen ganzen
+  Sommer ohne einen einzigen unterversorgten Tick (50+ Einwohner).`
 - `insulation.title` becomes `One-off upgrade: halves the electric
-heating and cooling load of every building` / `Einmaliges Upgrade:
-halbiert die elektrische Heiz- und Kühllast aller Gebäude`.
+  heating and cooling load of every building` / `Einmaliges Upgrade:
+  halbiert die elektrische Heiz- und Kühllast aller Gebäude`.
 - `help.seasons.body` gains one sentence after the winter sentence:
   `In summer every building cools electrically, so the cooling load
-peaks in the late afternoon as PV fades.` / `Im Sommer kühlen alle
-Gebäude elektrisch: Die Kühllast erreicht ihren Gipfel am späten
-Nachmittag, wenn die PV nachlässt.` The closing insulation sentence
+  peaks in the late afternoon as PV fades.` / `Im Sommer kühlen alle
+  Gebäude elektrisch: Die Kühllast erreicht ihren Gipfel am späten
+  Nachmittag, wenn die PV nachlässt.` The closing insulation sentence
   says it halves heating and cooling.
 
 ### Docs

@@ -379,11 +379,11 @@ body,
   backdrop-filter: blur(8px);
   scrollbar-width: thin;
   scrollbar-color: var(--hud-scrollbar) transparent;
+  /* Visibility is held back until the collapse finishes, so it does not vanish early. */
   transition:
     max-height 0.22s ease,
     opacity 0.16s ease,
     transform 0.22s ease,
-    /* Held back until the collapse finishes, so it does not vanish early. */
     visibility 0s linear 0.22s;
 }
 

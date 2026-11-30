@@ -170,7 +170,7 @@ stops, sorted by `stopAge` descending, ties by index. Take up to
 - `Driving`: `advanceAlongPath` with `speedFactor`; on arrival at a
   stop set `stopAge = 0`, `dwellTicks = dwellTicks`, phase `Boarding`;
   on arrival at `depotRoad` phase `AtDepot`, `dwellTicks =
-turnaroundTicks`. `lost` (road removed) → teleport to the depot road,
+  turnaroundTicks`. `lost` (road removed) → teleport to the depot road,
   `AtDepot`.
 - `Boarding`: count down, then route to the next stop.
 
@@ -280,7 +280,7 @@ includes buses with `kind: VehicleKind.Bus`.
 - `OverlayToggle`: `transit` (`overlay-transit`).
 - `CityVitals`: chip "transit" showing `riderShare` as a percentage,
   tooltip `{riders} riders · {buses} buses on the road · {served} of
-{stops} stops served`. Hidden while there are no stops.
+  {stops} stops served`. Hidden while there are no stops.
 - `TileInspector`: section "Transit" on road tiles (stop yes/no, stop
   state, ticks since last bus as hours, covered yes/no) and on the depot
   (`BusDepotInfo`: buses total / driving / charging, stops in reach).
@@ -304,9 +304,9 @@ includes buses with `kind: VehicleKind.Bus`.
   coverage: green = covered, stops by service state / Busabdeckung: grün
   = abgedeckt, Haltestellen nach Bedienung
 - `hud.transit`: transit / ÖPNV; `hud.transit.title`: `{riders} riders ·
-{buses} buses on the road · {served} of {stops} stops served` / `{riders}
-Fahrgäste · {buses} Busse unterwegs · {served} von {stops} Haltestellen
-bedient`
+  {buses} buses on the road · {served} of {stops} stops served` / `{riders}
+  Fahrgäste · {buses} Busse unterwegs · {served} von {stops} Haltestellen
+  bedient`
 - `inspect.section.transit`: Transit / ÖPNV; `inspect.busStop`: Bus stop
   / Haltestelle; `inspect.stopState`: Service / Bedienung;
   `inspect.stop.served`: served / bedient; `inspect.stop.due`: due /

@@ -41,7 +41,7 @@ Made with the user during brainstorming:
 The vehicle builder's primitives move here and grow:
 
 - `box(w, h, d, x, y, z, color)`, `cylinder(r, h, x, y, z, color,
-segments?)` (upright), `tube(r, l, x, y, z, color, axis)` (lying),
+  segments?)` (upright), `tube(r, l, x, y, z, color, axis)` (lying),
   `sphere(r, x, y, z, color)`, `dome(r, squash, x, y, z, color)`,
   `gable(w, h, d, x, y, z, color, ridgeAlong?)` (prism roof),
   `cone(rBottom, rTop, h, x, y, z, color)` (tapered tower).

@@ -71,7 +71,7 @@ Made with the user during brainstorming:
   `hasRail(state, index)`.
 - New `BuildIntent.Rail = 4`. `buildRejection` for it: `damaged` as for
   everything; `needsRailSite` when `density !== 0` or `tileType ===
-Plant`; `cannotBuildOnWater` on lake and sea; river tiles are allowed
+  Plant`; `cannotBuildOnWater` on lake and sea; river tiles are allowed
   as a rail bridge; `tooSteep` above `BALANCE.terrain.maxBuildSlope`.
   Roads and power lines may share the tile. Woods pay the felling fee
   through the existing forest hook, the slope surcharge applies as for
@@ -120,7 +120,7 @@ no `supplyRadius`.
   adjacent road tile (the halt the tour routes to is the adjacent track
   tile, `stationTrack`). A station is **served** when a passenger train
   halted at it within `serviceWindowDays`; a derived `stationAge:
-Uint16Array` layer on the station tile counts ticks since the last
+  Uint16Array` layer on the station tile counts ticks since the last
   halt (saturating, like `stopAge`). `updateRailCover(state)` rebuilds
   the derived `railStation: Int32Array` layer: for every road tile
   within `stationRadius` (Chebyshev) of a served station, the index of
@@ -161,7 +161,7 @@ interface Train {
 ```
 
 - **Routing.** `src/sim/routing.ts` generalises to `findPath(state,
-from, to, passable: (tile) => boolean, cost: (tile) => number)` and
+  from, to, passable: (tile) => boolean, cost: (tile) => number)` and
   `distances(state, from, passable, cost, maxCost)`. `findRoadPath` and
   `roadDistances` become thin wrappers with the road predicate and
   `tileCost`; `findRailPath` and `railDistances` use `hasRail` and a
@@ -224,9 +224,9 @@ if (busRide || railRide) {
 `ridesRail` is true when `railStation[home] >= 0`, `railStation[work]
 
 > = 0`, the two stations differ and lie in the same rail network.
-`riderMode`is a transient field on the vehicle (not persisted; a
-loaded save re-decides next morning).`transitStats`gains`railRiders`and`busRiders`(today's riders by mode) next to the
-existing`riders`, so `riderShare` keeps its meaning (all riders over
+> `riderMode`is a transient field on the vehicle (not persisted; a
+> loaded save re-decides next morning).`transitStats`gains`railRiders`and`busRiders`(today's riders by mode) next to the
+> existing`riders`, so `riderShare` keeps its meaning (all riders over
 > commuters) and the chip can split it.
 
 ### Deliveries (`src/sim/deliveries.ts`)
@@ -234,7 +234,7 @@ existing`riders`, so `riderShare` keeps its meaning (all riders over
 - Derived `railGoodsAge: Uint16Array` on depot tiles: ticks since a
   freight train unloaded at a terminal within `freightRadius` of the
   depot (saturating). `isDepotRailSupplied(state, depot)` is `age <
-supplyWindowTicks()`.
+  supplyWindowTicks()`.
 - `deliveriesStep`: when a van's depot is rail supplied, the tour is
   planned with `pickup = -1` and flagged `local = true` without the
   import fee; `importFeePerTour` is not charged. Otherwise unchanged
@@ -301,8 +301,8 @@ supplyWindowTicks()`.
   accepts `train_station`, `freight_terminal`, `rail_yard`. `get_map`
   layer `rail` (legend glyph) and the station/terminal/yard glyphs in
   the plant legend. `get_game_overview.rail`: `{ networks, stations,
-stationsServed, terminals, yards, trainsRunning, trainsStalled,
-railRiders, depotsRailSupplied }`. `find` kinds `rail_station_due`
+  stationsServed, terminals, yards, trainsRunning, trainsStalled,
+  railRiders, depotsRailSupplied }`. `find` kinds `rail_station_due`
   and `rail_yard_without_grid`. Tool descriptions and
   `docs/agent-tools.md` updated.
 
