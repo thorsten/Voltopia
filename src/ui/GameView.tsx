@@ -4,6 +4,20 @@ import { useI18n } from './i18n.tsx';
 import type { SimBridge } from './useSimBridge.ts';
 
 /**
+ * Set by the end-to-end tests that do not look at the 3D view: the render
+ * loop stops after the first frame (see GameRenderer.setPaused).
+ */
+export const RENDER_PAUSED_STORAGE_KEY = 'voltopia.e2eRenderPaused';
+
+function renderPausedByTest(): boolean {
+  try {
+    return localStorage.getItem(RENDER_PAUSED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Mounts the three.js renderer into the React tree and wires it to the
  * simulation bridge. The renderer lives outside React's render cycle.
  */
@@ -37,6 +51,7 @@ export function GameView({
       return;
     }
     rendererRef.current = renderer;
+    if (renderPausedByTest()) renderer.setPaused(true);
 
     const unsubscribeDiffs = bridge.onDiffs((diffs) => renderer.applyDiffs(diffs));
     const unsubscribeVehicles = bridge.onVehicles((vehicles) => renderer.setVehicles(vehicles));

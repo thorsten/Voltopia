@@ -198,6 +198,7 @@ export class GameRenderer {
   private frameCounters!: FrameCounters;
   private frameListeners: Array<(deltaSeconds: number, nowSeconds: number) => void> = [];
   private disposed = false;
+  private paused = false;
 
   constructor(container: HTMLElement, gridSize: number, callbacks: RendererCallbacks = {}) {
     this.container = container;
@@ -616,6 +617,22 @@ export class GameRenderer {
     this.overlays.setSelection(n);
   }
 
+  /**
+   * Stop or resume the render loop. Paused, the canvas keeps its last
+   * frame and input still reaches the camera, but nothing is drawn. Used
+   * by the end-to-end tests: software WebGL draws a frame in about a
+   * second, and the queued frames hold up every page navigation.
+   */
+  setPaused(paused: boolean): void {
+    if (this.paused === paused || this.disposed) return;
+    this.paused = paused;
+    cancelAnimationFrame(this.animationFrame);
+    if (!paused) {
+      this.lastFrameTime = performance.now();
+      this.animationFrame = requestAnimationFrame(this.renderLoop);
+    }
+  }
+
   /** Toggle shadow mapping (quality setting). */
   setShadows(enabled: boolean): void {
     if (this.webgl.shadowMap.enabled === enabled) return;
@@ -865,7 +882,7 @@ export class GameRenderer {
     this.fitShadowToView();
     this.frameCounters.beginFrame();
     this.postChain.render();
-    this.animationFrame = requestAnimationFrame(this.renderLoop);
+    if (!this.paused) this.animationFrame = requestAnimationFrame(this.renderLoop);
   };
 
   /** Place the sun and its shadow camera around what the camera sees (cheap: 8 points). */

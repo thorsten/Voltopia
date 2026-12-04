@@ -88,6 +88,11 @@ full state (except save snapshots).
   SwiftShader). Headless smoke: `node scripts/smoke.mjs`.
 - e2e uses `127.0.0.1` (not `localhost`) and Chromium flags
   `--no-proxy-server --no-sandbox` (see `playwright.config.ts`).
+- e2e pauses the render loop (`voltopia.e2eRenderPaused` in localStorage,
+  set in `beforeEach`, read in `src/ui/GameView.tsx`): software WebGL
+  draws about one frame per second and the queued frames stall every
+  page reload for 5-12 s. Only tests with `(needs WebGL)` in the title
+  render — put that in the title of any new test that looks at the canvas.
 - CI runners are 2-4x slower than dev machines — long sim tests need
   generous vitest timeouts (`testTimeout` is 60s). Vitest workers also
   have a fixed 60s RPC timeout that synchronous tests can trip ("Timeout

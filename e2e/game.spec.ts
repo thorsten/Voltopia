@@ -77,7 +77,13 @@ async function has3dView(page: Page): Promise<boolean> {
   return (await page.locator('.game-view canvas').count()) > 0;
 }
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
+  // Software WebGL draws a frame in about a second and the queued frames
+  // hold up every reload, so only the tests that look at the 3D view let
+  // the render loop run.
+  if (!testInfo.title.includes('(needs WebGL)')) {
+    await page.addInitScript(() => localStorage.setItem('voltopia.e2eRenderPaused', '1'));
+  }
   // Keep the first-run tutorial and the system intros out of unrelated
   // tests (the tutorial test opts back in via the e2eAllowTutorial marker).
   await page.addInitScript(() => {
