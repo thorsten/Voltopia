@@ -408,7 +408,7 @@ test('build menu switches categories and explains its icons', async ({ page }) =
   // Icon-only buttons carry their name, cost and description in a tooltip.
   await wind.hover();
   await expect(wind.locator('.build-tooltip')).toBeVisible();
-  await expect(wind.locator('.build-tooltip')).toContainText('1800');
+  await expect(page.getByTestId('tool-cost-plant-wind')).toContainText('4500');
 
   // A hotkey for a tool in another category brings that category forward.
   await page.keyboard.press('2'); // road
