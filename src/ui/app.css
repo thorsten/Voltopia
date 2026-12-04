@@ -648,8 +648,28 @@ body,
   white-space: nowrap;
 }
 
+.build-bar-row .build-group {
+  flex: 0 1 auto;
+  padding: 0 6px;
+}
+
+/* Every tool stays in the row on a Full HD window: the columns give up
+   width first, and only when they reach their minimum does the bar
+   overflow and fold into tabs. A grid, because its tracks tell the bar
+   both sizes: the full one to grow to and the minimum to fold at. */
 .build-bar-row .build-tools {
-  flex-wrap: nowrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(30px, 44px);
+  align-self: stretch;
+  justify-content: center;
+  gap: 3px;
+}
+
+.build-bar-row .build-button {
+  width: auto;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 /* Both stand on the bottom edge of the screen, like a command card. */
