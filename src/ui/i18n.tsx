@@ -554,6 +554,12 @@ const en = {
   'intro.islands.2.title': 'Join them or give each a gate',
   'intro.islands.2.body':
     'Draw a power line (⚡, key L) between the districts to merge them into one island, or place a substation (🏗, key X) in every island so each can import in a shortfall and export its surplus.',
+  'intro.frequency.1.title': 'Catch the next trip',
+  'intro.frequency.1.body':
+    'A plant dropped out and the frequency fell too far, so buildings were shed. Batteries answer within a fraction of a second, demand response within seconds, and biogas, river and pumped storage add inertia. Build reserve until every district holds its largest unit (green in the district list).',
+  'intro.frequency.2.title': 'Borrow the outer grid',
+  'intro.frequency.2.body':
+    'A substation links a district to the outer grid, whose inertia and import headroom catch almost any trip. Isolated districts have to carry their own reserve.',
   'intro.hydrogen.1.title': 'Curtailment: surplus goes to waste',
   'intro.hydrogen.1.body':
     'Your plants generate more than the city consumes and your storage can absorb, so the surplus is curtailed. A hydrogen plant (🫧, Energy tab) electrolyses it into hydrogen and keeps it for windless weeks. Build one beside your power lines.',
@@ -1531,6 +1537,12 @@ const de: Record<TranslationKey, string> = {
   'intro.islands.2.title': 'Verbinde sie oder gib jeder ein Tor',
   'intro.islands.2.body':
     'Ziehe eine Stromleitung (⚡, Taste L) zwischen den Bezirken, um sie zu einer Insel zu verbinden, oder setze in jede Insel ein Umspannwerk (🏗, Taste X), damit jede bei Knappheit importieren und ihren Überschuss exportieren kann.',
+  'intro.frequency.1.title': 'Den nächsten Ausfall abfangen',
+  'intro.frequency.1.body':
+    'Ein Kraftwerk ist ausgefallen und die Frequenz fiel zu tief, also wurden Gebäude abgeworfen. Batterien reagieren in Sekundenbruchteilen, Lastmanagement in Sekunden, und Biogas, Fluss- und Pumpspeicherkraftwerke bringen Schwungmasse. Baue Reserve, bis jeder Bezirk seine größte Einheit hält (grün in der Bezirksliste).',
+  'intro.frequency.2.title': 'Das äußere Netz leihen',
+  'intro.frequency.2.body':
+    'Ein Umspannwerk verbindet einen Bezirk mit dem äußeren Netz, dessen Schwungmasse und Importreserve fast jeden Ausfall abfangen. Inselbezirke müssen ihre Reserve selbst tragen.',
   'intro.hydrogen.1.title': 'Abregelung: Überschuss geht verloren',
   'intro.hydrogen.1.body':
     'Deine Anlagen erzeugen mehr, als die Stadt verbraucht und deine Speicher aufnehmen, also wird der Überschuss abgeregelt. Eine Wasserstoffanlage (🫧, Reiter Energie) elektrolysiert ihn zu Wasserstoff und hebt ihn für windstille Wochen auf. Baue eine neben deine Stromleitungen.',

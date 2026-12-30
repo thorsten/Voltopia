@@ -23,7 +23,13 @@ export const INTRO_TUNING = {
   meterCoverageStep: 0.1,
 } as const;
 
-export type IntroId = 'smartMeters' | 'demandResponse' | 'islands' | 'hydrogen' | 'heat';
+export type IntroId =
+  | 'smartMeters'
+  | 'demandResponse'
+  | 'islands'
+  | 'hydrogen'
+  | 'heat'
+  | 'frequency';
 
 /** A step of an intro; `allowNext` shows the Next button although the step auto-completes. */
 export interface IntroStep extends CoachStep {
@@ -161,6 +167,29 @@ export const INTROS: readonly Intro[] = [
       },
     ],
   },
+  {
+    id: 'frequency',
+    // The log keeps the event for many ticks, so the trigger holds long
+    // enough for the intro's sustain window (shedding itself lasts 20).
+    trigger: (stats) =>
+      stats.frequency.enabled && stats.frequency.log.some((e) => e.consequence !== 'held'),
+    steps: [
+      {
+        id: 'reserve',
+        title: 'intro.frequency.1.title',
+        body: 'intro.frequency.1.body',
+        isComplete: (stats) =>
+          stats.islands.filter((i) => i.buildings > 0).every((i) => i.reserveStatus === 'ok'),
+      },
+      {
+        id: 'substation',
+        title: 'intro.frequency.2.title',
+        body: 'intro.frequency.2.body',
+        isComplete: (stats) => stats.islands.some((i) => i.buildings > 0 && i.substations > 0),
+        allowNext: true,
+      },
+    ],
+  },
 ];
 
 export const INTRO_IDS: readonly IntroId[] = INTROS.map((intro) => intro.id);
@@ -178,7 +207,7 @@ export interface IntroTriggerState {
 }
 
 function zeroHeld(): Record<IntroId, number> {
-  return { smartMeters: 0, demandResponse: 0, islands: 0, hydrogen: 0, heat: 0 };
+  return { smartMeters: 0, demandResponse: 0, islands: 0, hydrogen: 0, heat: 0, frequency: 0 };
 }
 
 export function createIntroTriggerState(): IntroTriggerState {

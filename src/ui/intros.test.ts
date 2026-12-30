@@ -78,7 +78,59 @@ describe('intro triggers', () => {
   });
 
   it('lists the intros in priority order', () => {
-    expect(INTRO_IDS).toEqual(['smartMeters', 'demandResponse', 'islands', 'hydrogen', 'heat']);
+    expect(INTRO_IDS).toEqual([
+      'smartMeters',
+      'demandResponse',
+      'islands',
+      'hydrogen',
+      'heat',
+      'frequency',
+    ]);
+  });
+
+  it('frequency: after a shedding or blackout event', () => {
+    const shed = {
+      tick: 1,
+      island: 1,
+      key: 1,
+      cause: 'random' as const,
+      source: 'wind',
+      loss: 10,
+      nadir: 48.5,
+      consequence: 'shedding' as const,
+      shedShare: 0.2,
+    };
+    expect(
+      trigger(
+        'frequency',
+        stats((s) => {
+          s.frequency = { enabled: true, log: [shed], lastTrace: [] };
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      trigger(
+        'frequency',
+        stats((s) => {
+          s.frequency = { enabled: true, log: [{ ...shed, consequence: 'held' }], lastTrace: [] };
+        }),
+      ),
+    ).toBe(false);
+    expect(trigger('frequency', stats())).toBe(false);
+  });
+
+  it('frequency step 1 completes when every lit district holds its largest unit', () => {
+    const step = INTROS.find((i) => i.id === 'frequency')!.steps[0];
+    expect(
+      step.isComplete!(
+        stats((s) => (s.islands = [island({ buildings: 10, reserveStatus: 'ok' })])),
+      ),
+    ).toBe(true);
+    expect(
+      step.isComplete!(
+        stats((s) => (s.islands = [island({ buildings: 10, reserveStatus: 'shedding' })])),
+      ),
+    ).toBe(false);
   });
 
   it('sustains for one in-game hour', () => {
