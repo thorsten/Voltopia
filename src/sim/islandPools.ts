@@ -4,11 +4,35 @@ import { recomputeGrid } from './powerGrid.ts';
 import type { SimState } from './state.ts';
 
 /** Per-island state that must survive a grid recompute: keyed by the island's lowest tile index. */
+/** An island's automatic load shedding or blackout after a trip (see frequencyStep.ts). */
+export interface IslandOutage {
+  kind: 'shedding' | 'blackout';
+  /** Share of the island's buildings dark right now. */
+  shedShare: number;
+  /** Ticks until the next stage (shedding ends, blackout restores a step). */
+  ticksLeft: number;
+  /** Tick the outage began: seeds the stable choice of dark buildings. */
+  startTick: number;
+}
+
+/** The worse of two outages: larger dark share first, then more ticks left. */
+export function worseOutage(
+  a: IslandOutage | undefined,
+  b: IslandOutage | undefined,
+): IslandOutage | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  if (a.shedShare !== b.shedShare) return a.shedShare > b.shedShare ? a : b;
+  return a.ticksLeft >= b.ticksLeft ? a : b;
+}
+
 export interface IslandPool {
   /** Deferred flexible energy waiting for renewable surplus (energy units). */
   flexBacklog: number;
   /** Ticks of full-pool demand-response shedding still allowed today (fractions for partial calls). */
   callBudget: number;
+  /** Load shedding or blackout in progress on this island, if any. */
+  outage?: IslandOutage;
 }
 
 function freshPool(): IslandPool {
@@ -23,6 +47,9 @@ function mergeInto(map: Map<number, IslandPool>, n: number, pool: IslandPool): v
   } else {
     existing.flexBacklog += pool.flexBacklog;
     existing.callBudget = Math.min(existing.callBudget, pool.callBudget);
+    const outage = worseOutage(existing.outage, pool.outage);
+    if (outage) existing.outage = outage;
+    else delete existing.outage;
   }
 }
 
@@ -97,6 +124,19 @@ export function syncIslandPools(state: SimState): void {
     const next = new Map<number, IslandPool>();
     for (let n = 1; n < keys.length; n++) {
       next.set(keys[n], inherited.get(n) ?? freshPool());
+    }
+    // A split hands the pool to the largest fragment only, but a dark
+    // district stays dark on every fragment: copy the outage to each one.
+    for (let o = 1; o < prevKeys.length; o++) {
+      const outage = state.islandPools.get(prevKeys[o])?.outage;
+      if (!outage) continue;
+      for (let n = 1; n < keys.length; n++) {
+        if (overlap[o][n] === 0) continue;
+        const target = next.get(keys[n]);
+        if (!target) continue;
+        const worse = worseOutage(target.outage, { ...outage });
+        if (worse) target.outage = worse;
+      }
     }
     state.islandPools = next;
     state.poolsSyncedVersion = state.gridComputedVersion;

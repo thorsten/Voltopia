@@ -7,6 +7,7 @@ import {
   type PolicyId,
   type SaveGame,
   type SavedDisasters,
+  type SavedIslandPool,
   type SavedScenario,
   type SavedTrain,
   type SeasonId,
@@ -159,14 +160,18 @@ function isSavedDemandResponse(value: unknown): value is { active: boolean; call
  * `isStoredPairs` — dropping just the bad entry would leave the rest
  * keyed correctly but the caller has no way to tell which survived.
  */
-function isSavedIslandPools(value: unknown): value is [number, number, number][] {
+function isSavedIslandPools(value: unknown): value is SavedIslandPool[] {
   return (
     Array.isArray(value) &&
     value.every(
       (entry) =>
         Array.isArray(entry) &&
-        entry.length === 3 &&
-        entry.every((n) => typeof n === 'number' && Number.isFinite(n)),
+        (entry.length === 3 || entry.length === 4) &&
+        entry.slice(0, 3).every((n) => typeof n === 'number' && Number.isFinite(n)) &&
+        (entry.length === 3 ||
+          (Array.isArray(entry[3]) &&
+            entry[3].length === 4 &&
+            entry[3].every((n: unknown) => typeof n === 'number' && Number.isFinite(n)))),
     )
   );
 }

@@ -98,7 +98,7 @@ export function fullSave(): FullSave {
     smartMeters: { active: true, metered: 0.5 },
     flexBacklog: 7,
     demandResponse: { active: true, callBudget: 8 },
-    islandPools: [[1, 2, 3]],
+    islandPools: [[1, 2, 3, [1, 0.5, 20, 7]]],
     shedTotal: 21,
     disasterScale: 0.5,
     disasters: {

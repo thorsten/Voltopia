@@ -988,3 +988,35 @@ describe('railway persistence', () => {
     expect(loaded.layers.railStation[0]).toBe(-1);
   });
 });
+
+describe('island pool outage save', () => {
+  it('round-trips an outage on an island pool and reads 3-element tuples', () => {
+    const state = createSimState(1, 24);
+    state.money = 1e9;
+    placePlant(state, tileIndex(2, 2, 24), PlantType.WindTurbine);
+    recomputeGrid(state);
+    syncIslandPools(state);
+    poolForIsland(state, 1).outage = {
+      kind: 'blackout',
+      shedShare: 0.75,
+      ticksLeft: 7,
+      startTick: 3,
+    };
+    const save = serializeState(state);
+    const loaded = deserializeState(save);
+    recomputeGrid(loaded); // islandKeys are restored lazily
+    expect(poolForIsland(loaded, 1).outage).toEqual({
+      kind: 'blackout',
+      shedShare: 0.75,
+      ticksLeft: 7,
+      startTick: 3,
+    });
+    const old = {
+      ...save,
+      islandPools: save.islandPools!.map(([k, b, c]) => [k, b, c]) as [number, number, number][],
+    };
+    const oldLoaded = deserializeState(old);
+    recomputeGrid(oldLoaded);
+    expect(poolForIsland(oldLoaded, 1).outage).toBeUndefined();
+  });
+});

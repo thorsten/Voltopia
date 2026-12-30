@@ -5,7 +5,7 @@ import { PlantType } from '../shared/types.ts';
 import { addDamage } from './disasters.ts';
 import { callBudgetTicks } from './demandResponse.ts';
 import { placePlant } from './energy.ts';
-import { poolForIsland, syncIslandPools } from './islandPools.ts';
+import { poolForIsland, syncIslandPools, worseOutage } from './islandPools.ts';
 import { buildPowerLines } from './powerLines.ts';
 import { islandCount, islandKey, islandOf, recomputeGrid } from './powerGrid.ts';
 import { bumpGridVersion, createSimState, type SimState } from './state.ts';
@@ -174,5 +174,60 @@ describe('island pools', () => {
     // must still be exactly what it was.
     syncIslandPools(state);
     expect(poolForIsland(state, 1)).toEqual({ flexBacklog: 40, callBudget: 6 });
+  });
+});
+
+describe('outage on island pools', () => {
+  const outage = (shedShare: number, ticksLeft = 10) =>
+    ({ kind: 'shedding', shedShare, ticksLeft, startTick: 5 }) as const;
+
+  it('worseOutage keeps the larger share, then the longer one', () => {
+    expect(worseOutage(undefined, outage(0.2))).toEqual(outage(0.2));
+    expect(worseOutage(outage(0.4), outage(0.2))).toEqual(outage(0.4));
+    expect(worseOutage(outage(0.2, 5), outage(0.2, 9))).toEqual(outage(0.2, 9));
+    expect(worseOutage(undefined, undefined)).toBeUndefined();
+  });
+
+  it('a merge keeps the worse outage', () => {
+    const state = twoIslands();
+    poolForIsland(state, 1).outage = outage(0.2);
+    poolForIsland(state, 2).outage = outage(0.5);
+    buildPowerLines(
+      state,
+      Array.from({ length: 16 }, (_, i) => at(3 + i, 2)),
+    );
+    buildPowerLines(
+      state,
+      Array.from({ length: 16 }, (_, i) => at(18, 3 + i)),
+    );
+    recomputeGrid(state);
+    syncIslandPools(state);
+    expect(islandCount(state)).toBe(1);
+    expect(poolForIsland(state, 1).outage?.shedShare).toBe(0.5);
+  });
+
+  it('a split copies the outage to every fragment', () => {
+    const state = createSimState(1, SIZE);
+    state.money = 1e9;
+    placePlant(state, at(2, 2), PlantType.WindTurbine);
+    buildPowerLines(
+      state,
+      Array.from({ length: 12 }, (_, i) => at(3 + i, 2)),
+    );
+    placePlant(state, at(15, 2), PlantType.SolarFarm);
+    recomputeGrid(state);
+    syncIslandPools(state);
+    expect(islandCount(state)).toBe(1);
+    poolForIsland(state, 1).outage = outage(0.3);
+    for (let x = 6; x <= 12; x++) addDamage(state, at(x, 2), 10);
+    bumpGridVersion(state);
+    recomputeGrid(state);
+    syncIslandPools(state);
+    expect(islandCount(state)).toBe(2);
+    for (let n = 1; n <= 2; n++) {
+      expect(poolForIsland(state, n).outage?.shedShare).toBe(0.3);
+    }
+    // copies are independent objects
+    expect(poolForIsland(state, 1).outage).not.toBe(poolForIsland(state, 2).outage);
   });
 });

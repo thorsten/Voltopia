@@ -17,6 +17,7 @@ import type {
   RailStats,
   FinanceSave,
   SaveGame,
+  SavedIslandPool,
   SavedDisasters,
   SeasonState,
   Speed,
@@ -1395,7 +1396,21 @@ export function serializeState(state: SimState): SaveGame {
     snowpack: state.weather.snowpack,
     insulation: state.insulation,
     smartMeters: { active: state.smartMeters.active, metered: state.smartMeters.metered },
-    islandPools: [...state.islandPools].map(([key, p]) => [key, p.flexBacklog, p.callBudget]),
+    islandPools: [...state.islandPools].map(([key, p]): SavedIslandPool =>
+      p.outage
+        ? [
+            key,
+            p.flexBacklog,
+            p.callBudget,
+            [
+              p.outage.kind === 'blackout' ? 1 : 0,
+              p.outage.shedShare,
+              p.outage.ticksLeft,
+              p.outage.startTick,
+            ],
+          ]
+        : [key, p.flexBacklog, p.callBudget],
+    ),
     winterTicks: state.goalProgress.winterTicks,
     summerTicks: state.goalProgress.summerTicks,
     freeFlowTicks: state.goalProgress.freeFlowTicks,
@@ -1736,13 +1751,22 @@ export function deserializeState(save: SaveGame): SimState {
   // energyStep) fills it in rather than the game crashing on it.
   if (save.islandPools) {
     const pools = new Map<number, IslandPool>();
-    for (const [key, flexBacklog, callBudget] of save.islandPools) {
+    for (const [key, flexBacklog, callBudget, outage] of save.islandPools) {
       if (!Number.isInteger(key) || key < 0) continue;
       if (!Number.isFinite(flexBacklog) || !Number.isFinite(callBudget)) continue;
-      pools.set(key, {
+      const pool: IslandPool = {
         flexBacklog: Math.max(0, flexBacklog),
         callBudget: Math.min(callBudgetTicks(), Math.max(0, callBudget)),
-      });
+      };
+      if (outage && outage[2] > 0 && outage[1] > 0) {
+        pool.outage = {
+          kind: outage[0] === 1 ? 'blackout' : 'shedding',
+          shedShare: Math.min(1, outage[1]),
+          ticksLeft: Math.round(outage[2]),
+          startTick: Math.round(outage[3]),
+        };
+      }
+      pools.set(key, pool);
     }
     state.islandPools = pools;
   } else {

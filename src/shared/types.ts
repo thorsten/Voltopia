@@ -1120,6 +1120,11 @@ export interface SavedScenario {
   };
 }
 
+/** `[kind 0 shedding | 1 blackout, shedShare, ticksLeft, startTick]`. */
+export type SavedOutage = [number, number, number, number];
+/** `[islandKey, flexBacklog, callBudget, outage?]`. */
+export type SavedIslandPool = [number, number, number] | [number, number, number, SavedOutage];
+
 export interface SaveGame {
   /** Active ordinances (absent in older saves → all off). */
   policies?: Partial<Record<PolicyId, boolean>>;
@@ -1198,7 +1203,7 @@ export interface SaveGame {
   /** Demand-response contract; `callBudget` is a legacy field, read on load onto the largest island. */
   demandResponse?: { active: boolean; callBudget?: number };
   /** Per-island pools (flex backlog, call budget) as [key, flexBacklog, callBudget] triplets. */
-  islandPools?: [number, number, number][];
+  islandPools?: SavedIslandPool[];
   /** Cumulative energy shed under the contract (absent in older saves → 0). */
   shedTotal?: number;
   /** Disaster intensity of this city (absent in older saves → 0 = off). */

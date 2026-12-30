@@ -579,3 +579,17 @@ describe('save game JSON export covers every field', () => {
     expect(saveFromJson(JSON.stringify(json)).scenario).toBeUndefined();
   });
 });
+
+describe('island pool outage', () => {
+  it('keeps an island pool outage and rejects a malformed one', () => {
+    const save = fullSave();
+    save.islandPools = [
+      [1, 0, 10, [1, 0.5, 20, 7]],
+      [2, 0, 10],
+    ];
+    expect(saveFromJson(saveToJson(save)).islandPools).toEqual(save.islandPools);
+    const bad = JSON.parse(saveToJson(save));
+    bad.islandPools = [[1, 0, 10, [1, 'x', 20, 7]]];
+    expect(saveFromJson(JSON.stringify(bad)).islandPools).toBeUndefined();
+  });
+});
