@@ -268,3 +268,44 @@ No frequency code runs for cities without the toggle or for islands
 without load. Per tick: one rng draw and a comparison per island.
 `simulateTrip` runs only on a trip (about one a week per island);
 `maxSurvivableLoss` (12 × 30 steps) once per island per stats sample.
+
+## Revisions while planning (2026-12-30)
+
+Code facts found while writing the implementation plan changed these
+details; the sections above are superseded where they disagree.
+
+- **Storm strikes and cut-out are one rule: a generation drop.** The
+  sim has no per-tile plant output, and storm damage removes a plant
+  from the census before `energyStep` runs. So instead of tracking
+  struck tiles, an island whose non-dispatchable generation (solar,
+  wind, rooftop, hydro, tidal, geothermal) fell since the previous
+  tick by more than `dropTripShare` (0.1) of its load has a trip of
+  that size. Cause `storm` while a storm is active, otherwise
+  `disconnect` — bulldozing a plant or cutting a line that carries
+  power is a trip too (help text says so). The previous generation is
+  kept per island key, in memory only.
+- **A random trip's loss is the average output of one plant of the
+  picked type on that island** (total output of the type / plant
+  count), the type picked with probability proportional to its total
+  output; the import flow is one more candidate ("link").
+- **Free battery and pumped power** come from the balance's signed
+  deltas: `min(powerLimit − |delta|, stored) + max(0, delta)` — no change
+  to `balanceIsland`.
+- **Sub-simulation steps are 0.25 s** (120 steps = 30 s), so the
+  battery's 0.25 s response is distinguishable from the link's instant
+  one. After the reserve covers the loss the frequency relaxes back
+  toward 50 Hz (`recoveryPerSecond`), so the chart shows the recovery.
+- **No `rules.gridFrequency`:** scenarios create their state with the
+  flag off and never set it — nothing to add until a frequency
+  scenario exists.
+- **Island split copies an outage to every fragment** (the pool
+  itself still goes to the largest fragment only).
+- **Reserve figures** (`maxSurvivableLoss`, `largestUnit`,
+  `reserveStatus`) are computed per island every
+  `TICKS_PER_HISTORY_SAMPLE` (20) ticks and cached by island key.
+- **The coach intro triggers on the event log** (any shedding or
+  blackout among the logged events), because intros need their
+  trigger to hold for 40 ticks and shedding lasts 20.
+- **`GlobalStats.frequency`** carries `enabled`, the log without traces
+  and the latest event's trace; agents read `get_frequency_events`
+  from it.
