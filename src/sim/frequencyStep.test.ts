@@ -47,12 +47,31 @@ describe('outage lifecycle', () => {
     startOutage(p, 'blackout', 1, 100);
     startOutage(p, 'shedding', 0.2, 101);
     expect(p.outage?.kind).toBe('blackout');
+    // A milder trip of another kind changes nothing.
+    const before = p.outage!.ticksLeft;
     startOutage(p, 'shedding', 0.2, 102);
+    expect(p.outage?.ticksLeft).toBe(before);
+    // The same kind, equal or milder, only extends to a fresh length.
+    countDownOutage(p);
+    startOutage(p, 'blackout', 0.5, 103);
+    expect(p.outage?.shedShare).toBe(1);
+    expect(p.outage?.ticksLeft).toBe(F.blackStartTicks);
     const q = pool();
     startOutage(q, 'shedding', 0.2, 100);
     startOutage(q, 'shedding', 0.4, 105);
     expect(q.outage?.shedShare).toBe(0.4);
     expect(q.outage?.startTick).toBe(105);
+  });
+
+  it('a worse trip keeps the remaining time of the outage it replaces', () => {
+    const p = pool();
+    startOutage(p, 'blackout', 1, 100);
+    while (p.outage!.shedShare > 0.25 + 1e-9) countDownOutage(p);
+    const remaining = outageTicksRemaining(p.outage!);
+    startOutage(p, 'shedding', 0.3, 200);
+    expect(p.outage?.kind).toBe('shedding');
+    expect(p.outage?.shedShare).toBe(0.3);
+    expect(p.outage!.ticksLeft).toBeGreaterThanOrEqual(remaining);
   });
 
   it('shed buildings are a stable, nested set', () => {

@@ -33,7 +33,9 @@ export function startOutage(
     current.ticksLeft = Math.max(current.ticksLeft, kind === current.kind ? ticksLeft : 0);
     return;
   }
-  pool.outage = { kind, shedShare, ticksLeft, startTick: tick };
+  // A worse trip never shortens the outage it replaces.
+  const remaining = current ? outageTicksRemaining(current) : 0;
+  pool.outage = { kind, shedShare, ticksLeft: Math.max(ticksLeft, remaining), startTick: tick };
 }
 
 /** One tick of an outage: shedding ends, a blackout restores in steps. */
