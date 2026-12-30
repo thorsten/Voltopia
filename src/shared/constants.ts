@@ -1160,8 +1160,13 @@ export const BALANCE = {
     steps: 120,
     /** Share of the gap to 50 Hz closed per second once the loss is covered. */
     recoveryPerSecond: 0.1,
-    /** Inertia floor as seconds × load, so an island without machines stays finite. */
-    minInertiaSeconds: 1,
+    /**
+     * Inertia floor as seconds × load, so an island without machines
+     * stays finite. 1 → 2 in the 60-day probe: an idle biogas fleet
+     * (ramping after 1 s) held 10 of 33 random trips instead of 3 of
+     * 26; an island with no reserve still goes dark.
+     */
+    minInertiaSeconds: 2,
     inertiaSeconds: { biogas: 4, geothermal: 4, hydro: 3, pumped: 3, tidal: 2 },
     /** The outer grid behind a substation: H seconds × free import headroom. */
     linkInertiaSeconds: 6,

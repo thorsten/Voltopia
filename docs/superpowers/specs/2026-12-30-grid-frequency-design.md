@@ -274,16 +274,24 @@ without load. Per tick: one rng draw and a comparison per island.
 Code facts found while writing the implementation plan changed these
 details; the sections above are superseded where they disagree.
 
-- **Storm strikes and cut-out are one rule: a generation drop.** The
-  sim has no per-tile plant output, and storm damage removes a plant
-  from the census before `energyStep` runs. So instead of tracking
-  struck tiles, an island whose non-dispatchable generation (solar,
-  wind, rooftop, hydro, tidal, geothermal) fell since the previous
-  tick by more than `dropTripShare` (0.1) of its load has a trip of
-  that size. Cause `storm` while a storm is active, otherwise
-  `disconnect` — bulldozing a plant or cutting a line that carries
-  power is a trip too (help text says so). The previous generation is
-  kept per island key, in memory only.
+- **Storm strikes and cut-out are discrete losses.** The sim has no
+  per-tile plant output, and storm damage removes a plant from the
+  census before `energyStep` runs. So each island compares this tick
+  with the previous one: (1) its count of generating plants of a
+  source fell (damage, bulldozing, a cut line) — the loss is the lost
+  plants × the previous average output of that source; (2) a high-wind
+  cut-out (wind speed ≥ `BALANCE.energy.windCutOutSpeed`, turbines
+  unchanged, wind output now 0) — the loss is the previous wind
+  output. The effective loss is that minus the previous tick's
+  curtailment and export (power the island did not need). Gradual
+  changes (clouds, sunset, a calming wind) never trip. Cause `storm`
+  for a cut-out — also one in ordinary windy weather — or while a
+  storm is active, otherwise `disconnect` (bulldozing a plant or
+  cutting a line that carries power; help text says so). There is no
+  `dropTripShare`. The previous-tick snapshot (plant counts, outputs,
+  slack) lives on the island's `IslandPool` (`frequencyPrev`,
+  transient, not saved), so it follows the island across
+  re-partitions.
 - **A random trip's loss is the average output of one plant of the
   picked type on that island** (total output of the type / plant
   count), the type picked with probability proportional to its total
@@ -302,7 +310,8 @@ details; the sections above are superseded where they disagree.
   itself still goes to the largest fragment only).
 - **Reserve figures** (`maxSurvivableLoss`, `largestUnit`,
   `reserveStatus`) are computed per island every
-  `TICKS_PER_HISTORY_SAMPLE` (20) ticks and cached by island key.
+  `TICKS_PER_HISTORY_SAMPLE` (20) ticks and cached on the island's
+  `IslandPool` (`frequencyReserve`, transient, not saved).
 - **The coach intro triggers on the event log** (any shedding or
   blackout among the logged events), because intros need their
   trigger to hold for 40 ticks and shedding lasts 20.

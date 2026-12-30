@@ -262,8 +262,8 @@ Collected 2026-09-24; roughly in the order we want to build them.
   city's load (business base load on the office-hours profile, small
   in the dark, calm nights where deficits sit) structurally cannot
   halve blackout ticks; it shaves 8-10 % of deficit ticks and 9-10 % of
-  import cost. The industrial zone (below) is that bigger pool. (A
-  grid-frequency minigame stays an idea.)
+  import cost. The industrial zone (below) is that bigger pool. (Grid
+  frequency was built later, see below.)
 - **Industrial zone** (done): factories grow with the retail jobs they
   stock, employ fewer people per tile than offices, run a two-shift
   load that is the grid's only real night-time draw and shed a larger
@@ -331,11 +331,38 @@ next, roughly in the order we would build them.
 - **Save slots** (done): named slots with load, delete and
   export/import in the web build as well as the native app (settings
   page).
-- **Grid-frequency minigame**: inertia and reserve power as a
-  mechanic — a sudden plant outage or storm cut-out drops the
-  frequency, batteries and demand response hold it, too little reserve
-  cascades into a blackout. Already noted under demand response, never
-  built.
+- **Grid frequency** (done): a new-game toggle (on by default) makes
+  sudden losses of generation — rare seeded random trips, a lost plant
+  (damage, bulldozing, a cut line) and a high-wind cut-out — run a
+  30 s frequency simulation on their island, where inertia (biogas,
+  geothermal, hydro, pumped storage, tidal, the outer grid behind a
+  substation) slows the fall and batteries, demand response, pumped
+  storage and idle biogas catch it. The nadir decides between held,
+  load shedding (10-60 % of buildings dark for 20 ticks) and a blackout
+  (60 ticks dark, then restored in four steps); the district list shows
+  how large a loss each island survives against its largest unit.
+  Probe (64² town, 2 789 EU/tick peak load, 24 wind + 18 solar,
+  disasters off, 60 days × seeds 1-4, trips summed over the four
+  seeds; "storm" are high-wind cut-outs in ordinary weather, 0
+  `disconnect` trips in every setup):
+
+  | Setup                    | Random trips held/shed/black | Cut-out trips (black) | Outage ticks |
+  | ------------------------ | ---------------------------- | --------------------- | ------------ |
+  | 1 isolated, wind + solar | 1 / 1 / 28                   | 136 (136)             | 1.8 %        |
+  | 2 + 2 batteries (~10 %)  | 36 / 2 / 5                   | 125 (123)             | 1.4 %        |
+  | 3 + 9 biogas (~30 %)     | 10 / 11 / 12                 | 148 (147)             | 1.9 %        |
+  | 4 + 1 substation         | 5 / 0 / 27                   | 157 (157)             | 2.0 %        |
+
+  Changed: `BALANCE.frequency.minInertiaSeconds` 1 → 2 (setup 3 held
+  10 of 33 random trips instead of 3 of 26). Open: a cut-out drops the
+  whole wind fleet at once (median 1 500-1 900 EU/tick, ~60 % of the
+  load) on about one day in five, often several times as the wind
+  hovers around the cut-out speed, so every setup sees about 20
+  blackouts a month from it; one substation's 60 EU/tick of import
+  headroom is below one turbine's output, so it does not hold a random
+  trip either. Both need a model change (staggered cut-out, link
+  sizing), not tuning.
+
 - **Policies / ordinances** (done): four switches in the console, each
   with a daily administration cost (budget line "policies"), a
   happiness term and one sim effect — rooftop-PV mandate (new
