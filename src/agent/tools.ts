@@ -1161,8 +1161,8 @@ export function createAgentTools(ctx: AgentContext): AgentTool[] {
         'the sampled history of the last in-game day (oldest first), and per-island figures ' +
         '(islands: number, key, tiles, buildings, substations, generation, consumption, stored, ' +
         'capacity, deficit, curtailment, gridImport, gridExport, importCost, maxSurvivableLoss ' +
-        '(largest sudden loss the island rides through), largestUnit, reserveStatus (ok | ' +
-        'shedding | blackout: what losing the largest unit would cause), outage (kind, ' +
+        '(largest sudden plant loss the island rides through), largestUnit, reserveStatus (ok | ' +
+        'shedding | blackout: the worst outcome of any single trip, a plant or the import link), outage (kind, ' +
         'shedShare, ticksLeft, or null)) — see get_game_overview for the city-wide island count.',
       inputSchema: { type: 'object', properties: {} },
       annotations: { readOnlyHint: true },

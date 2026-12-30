@@ -231,11 +231,35 @@ export function withoutTripped(reserve: ReserveInput, source: string, loss: numb
   if (source === 'geothermal') s.geothermal = Math.max(0, s.geothermal - loss);
   if (source === 'hydro') s.hydro = Math.max(0, s.hydro - loss);
   if (source === 'tidal') s.tidal = Math.max(0, s.tidal - loss);
+  // A link trip: the loss stays the import flow, while the support
+  // drops by one substation's share.
   const linkSupport =
     source === 'link'
       ? Math.max(0, reserve.linkSupport - BALANCE.frequency.linkSupportPerSubstation)
       : reserve.linkSupport;
   return { ...reserve, spinning: s, linkSupport };
+}
+
+const BADNESS: Record<TripConsequence, number> = { held: 0, shedding: 1, blackout: 2 };
+
+/**
+ * The worst consequence over every single trip candidate (one plant of
+ * each source, and the import flow), each simulated like a real trip.
+ */
+function worstSingleTrip(
+  reserve: ReserveInput,
+  candidates: Array<{ source: string; each: number }>,
+): TripConsequence {
+  let worst: TripConsequence = 'held';
+  for (const unit of candidates) {
+    const { consequence } = simulateTrip({
+      ...withoutTripped(reserve, unit.source, unit.each),
+      loss: unit.each,
+    });
+    if (BADNESS[consequence] > BADNESS[worst]) worst = consequence;
+    if (worst === 'blackout') break;
+  }
+  return worst;
 }
 
 function log(state: SimState, event: FrequencyEventInfo & { trace: number[] }): void {
@@ -334,19 +358,10 @@ export function frequencyAfterBalance(
   if (!cached || state.tick % TICKS_PER_HISTORY_SAMPLE === 0) {
     const largest = candidates.reduce((max, u) => Math.max(max, u.each), 0);
     const figures = {
+      // With the full link support: the largest plant loss it rides through.
       maxSurvivableLoss: maxSurvivableLoss(reserve),
       largestUnit: largest,
-      reserveStatus:
-        largest > 0
-          ? simulateTrip({
-              ...withoutTripped(
-                reserve,
-                candidates.find((u) => u.each === largest)!.source,
-                largest,
-              ),
-              loss: largest,
-            }).consequence
-          : ('held' as TripConsequence),
+      reserveStatus: worstSingleTrip(reserve, candidates),
     };
     pool.frequencyReserve = figures;
     return figures;

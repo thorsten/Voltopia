@@ -836,11 +836,15 @@ export interface IslandStats {
   gridExport: number;
   /** What this island's imports cost this tick (at the current spot price). */
   importCost: number;
-  /** Largest generation loss the island rides through without an outage. */
+  /**
+   * The largest sudden plant loss the island rides through without an
+   * outage, with the full link support (a trip of the link itself is
+   * covered by `reserveStatus`).
+   */
   maxSurvivableLoss: number;
   /** Average output of the island's largest trip candidate. */
   largestUnit: number;
-  /** What losing the largest unit would do to the island. */
+  /** The worst outcome of any single trip: one plant of each source, or the import link. */
   reserveStatus: 'ok' | 'shedding' | 'blackout';
   /** The running load shedding or blackout, if any. */
   outage: { kind: 'shedding' | 'blackout'; shedShare: number; ticksLeft: number } | null;

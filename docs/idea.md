@@ -333,7 +333,7 @@ next, roughly in the order we would build them.
   page).
 - **Grid frequency** (done): a new-game toggle (on by default) makes
   sudden losses of generation — rare seeded random trips, a lost plant
-  (damage, bulldozing, a cut line) and a high-wind cut-out — run a
+  (damage, bulldozing, a cut line) and a storm cut-out — run a
   30 s frequency simulation on their island, where inertia (biogas,
   geothermal, hydro, pumped storage, tidal, the outer grid behind a
   substation) slows the fall and batteries, demand response, pumped
@@ -357,6 +357,12 @@ next, roughly in the order we would build them.
   | 3 + 9 biogas (~30 %)     | 12 / 11 / 7               | 0.9                   | 0.2 %        | 83 vs 90                 |
   | 4 + 1 substation         | 32 / 0 / 6                | 0.8                   | 0.1 %        | 155 vs 80                |
   | 4b + 2 substations       | 36 / 0 / 0                | 0                     | 0 %          | 305 vs 120               |
+
+  "Survives" is the largest plant loss held with the full link support.
+  The district's reserve status is the worst single trip, the import
+  link included: over 10 days on seeds 1-4 it read blackout in 703 of
+  1 917 samples with one substation (whenever the town imports) and ok
+  in all 1 920 with two.
 
   Changed: `BALANCE.frequency.minInertiaSeconds` 1 → 2 (idle biogas
   catches more one-plant trips; an island without reserve still goes

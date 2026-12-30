@@ -313,3 +313,40 @@ describe('link trip (N-1)', () => {
     expect(withoutTripped(reserve(1), 'wind', 80).linkSupport).toBe(F.linkSupportPerSubstation);
   });
 });
+
+describe('reserve status', () => {
+  function importing(substations: number): SimState {
+    const state = createSimState(1, SIZE);
+    state.money = 1e9;
+    state.gridFrequency = true;
+    state.season = { ...state.season, temperature: 18 };
+    for (let k = 0; k < substations; k++) placePlant(state, at(4, 4 + k), PlantType.Substation);
+    // A light wind: one turbine is the largest unit, above the import flow.
+    placePlant(state, at(4, 8), PlantType.WindTurbine);
+    state.weather.windSpeed = 0.25;
+    for (const i of houses) {
+      state.layers.zone[i] = Zone.Residential;
+      state.layers.density[i] = 2;
+    }
+    recomputeGrid(state);
+    syncIslandPools(state);
+    state.tick = 20; // refresh the cached figures
+    energyStep(state, { chargingByIsland: charging(state) });
+    return state;
+  }
+
+  it('one importing substation without other reserve is not ok: its link can trip', () => {
+    const state = importing(1);
+    const island = state.lastIslands[0];
+    expect(state.lastEnergy.gridImport).toBeGreaterThan(0);
+    expect(island.largestUnit).toBeGreaterThan(state.lastEnergy.gridImport);
+    expect(island.maxSurvivableLoss).toBeGreaterThan(island.largestUnit);
+    expect(island.reserveStatus).not.toBe('ok');
+  });
+
+  it('a second substation covers a trip of the link', () => {
+    const state = importing(2);
+    expect(state.lastEnergy.gridImport).toBeGreaterThan(0);
+    expect(state.lastIslands[0].reserveStatus).toBe('ok');
+  });
+});
