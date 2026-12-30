@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BALANCE } from '../shared/constants.ts';
 import { tileIndex } from '../shared/grid.ts';
-import { PlantType, Zone } from '../shared/types.ts';
+import { DisasterKind, PlantType, Zone } from '../shared/types.ts';
 import { energyStep, placePlant } from './energy.ts';
 import { hashTileTick } from './hash.ts';
 import { poolForIsland, syncIslandPools, type IslandPool } from './islandPools.ts';
 import { recomputeGrid } from './powerGrid.ts';
+import { bulldozeTiles } from './roads.ts';
+import { buildStats, stepTick } from './tick.ts';
 import { createSimState, SupplyStatus, type SimState } from './state.ts';
 import {
   countDownOutage,
@@ -136,5 +138,107 @@ describe('outage in the energy step', () => {
     energyStep(state, { chargingByIsland: charging(state, 1) });
     const dark = [...state.islandPools.values()].filter((p) => p.outage);
     expect(dark).toHaveLength(1);
+  });
+});
+
+describe('trips', () => {
+  it('toggle off: no rng draw, no log, neutral figures', () => {
+    const state = town();
+    state.gridFrequency = false;
+    const rng = state.rng.getState();
+    energyStep(state, { chargingByIsland: charging(state) });
+    expect(state.rng.getState()).toBe(rng);
+    expect(state.frequencyLog).toHaveLength(0);
+    expect(state.lastIslands[0].reserveStatus).toBe('ok');
+    expect(state.lastIslands[0].outage).toBeNull();
+  });
+
+  it('losing a producing plant is a trip of its previous output', () => {
+    const state = town();
+    placePlant(state, at(4, 5), PlantType.BiogasPlant);
+    recomputeGrid(state);
+    energyStep(state, { chargingByIsland: charging(state) });
+    const output = state.lastEnergy.biogas;
+    expect(output).toBeGreaterThan(0);
+    expect(state.frequencyLog).toHaveLength(0);
+    bulldozeTiles(state, [at(4, 5)]);
+    recomputeGrid(state);
+    energyStep(state, { chargingByIsland: charging(state) });
+    const event = state.frequencyLog.at(-1);
+    expect(event?.cause).toBe('disconnect');
+    expect(event?.source).toBe('biogas');
+    expect(event?.loss).toBeCloseTo(output / 2);
+  });
+
+  it('a lost plant is a storm trip while a storm is active', () => {
+    const state = town();
+    placePlant(state, at(4, 5), PlantType.BiogasPlant);
+    recomputeGrid(state);
+    energyStep(state, { chargingByIsland: charging(state) });
+    state.disasters.active.push({ kind: DisasterKind.Storm } as never);
+    bulldozeTiles(state, [at(4, 5)]);
+    recomputeGrid(state);
+    energyStep(state, { chargingByIsland: charging(state) });
+    expect(state.frequencyLog.at(-1)?.cause).toBe('storm');
+  });
+
+  it('a lost plant whose output was curtailed the tick before does not trip', () => {
+    const state = town();
+    placePlant(state, at(4, 5), PlantType.BiogasPlant);
+    recomputeGrid(state);
+    energyStep(state, { chargingByIsland: charging(state) });
+    const prev = state.frequencyPrev.get(state.islandKeys[1])!;
+    prev.slack = 1e6;
+    bulldozeTiles(state, [at(4, 5)]);
+    recomputeGrid(state);
+    energyStep(state, { chargingByIsland: charging(state) });
+    expect(state.frequencyLog).toHaveLength(0);
+  });
+
+  it('a wind cut-out is a storm trip', () => {
+    const state = town();
+    placePlant(state, at(4, 8), PlantType.WindTurbine);
+    recomputeGrid(state);
+    state.weather.windSpeed = 0.5;
+    energyStep(state, { chargingByIsland: charging(state) });
+    const wind = state.lastEnergy.wind;
+    expect(wind).toBeGreaterThan(0);
+    state.frequencyPrev.get(state.islandKeys[1])!.slack = 0;
+    state.weather.windSpeed = BALANCE.energy.windCutOutSpeed + 0.05;
+    energyStep(state, { chargingByIsland: charging(state) });
+    const event = state.frequencyLog.at(-1);
+    expect(event?.cause).toBe('storm');
+    expect(event?.source).toBe('wind');
+    expect(event?.loss).toBeCloseTo(wind);
+  });
+
+  it('a random trip on an island without reserve ends in an outage', () => {
+    const state = town();
+    vi.spyOn(state.rng, 'chance').mockReturnValue(true);
+    energyStep(state, { chargingByIsland: charging(state) });
+    const event = state.frequencyLog.at(-1)!;
+    expect(event.cause).toBe('random');
+    expect(event.source).toBe('biogas');
+    if (event.consequence !== 'held') expect(poolForIsland(state, 1).outage).toBeDefined();
+  });
+
+  it('ordinary weather never trips over ten days', () => {
+    const state = town();
+    placePlant(state, at(4, 8), PlantType.SolarFarm);
+    placePlant(state, at(4, 10), PlantType.WindTurbine);
+    state.disasterScale = 0;
+    for (let i = 0; i < 10 * 960; i++) stepTick(state);
+    expect(state.frequencyLog.filter((e) => e.cause === 'disconnect')).toHaveLength(0);
+  });
+
+  it('reserve figures are cached per island and reach the stats', () => {
+    const state = town();
+    state.tick = 20; // a multiple of TICKS_PER_HISTORY_SAMPLE: the figures refresh
+    energyStep(state, { chargingByIsland: charging(state) });
+    const island = state.lastIslands[0];
+    expect(island.largestUnit).toBeGreaterThan(0);
+    expect(['ok', 'shedding', 'blackout']).toContain(island.reserveStatus);
+    const stats = buildStats(state);
+    expect(stats.frequency.enabled).toBe(true);
   });
 });

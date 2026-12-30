@@ -1179,8 +1179,6 @@ export const BALANCE = {
     maxShedShare: 0.6,
     /** Random trips per island per in-game day. */
     tripRatePerDay: 1 / 7,
-    /** A non-dispatchable generation drop above this share of load in one tick is a trip. */
-    dropTripShare: 0.1,
     sheddingTicks: 20,
     blackStartTicks: 60,
     restoreSteps: 4,

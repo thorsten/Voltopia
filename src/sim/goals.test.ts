@@ -695,6 +695,10 @@ describe('districtGrid', () => {
         gridImport: 0,
         gridExport: 0,
         importCost: 0,
+        maxSurvivableLoss: 0,
+        largestUnit: 0,
+        reserveStatus: 'ok',
+        outage: null,
       },
       {
         number: 2,
@@ -711,6 +715,10 @@ describe('districtGrid', () => {
         gridImport: 0,
         gridExport: 0,
         importCost: 0,
+        maxSurvivableLoss: 0,
+        largestUnit: 0,
+        reserveStatus: 'ok',
+        outage: null,
       },
     ];
     state.goalProgress.districtDeficitTicks = deficitTicks;

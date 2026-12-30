@@ -300,6 +300,11 @@ export function buildStats(state: SimState): GlobalStats {
       pending: pendingHistoryPoint(state),
     },
     islands: state.lastIslands.map((island) => ({ ...island })),
+    frequency: {
+      enabled: state.gridFrequency,
+      log: state.frequencyLog.map(({ trace: _trace, ...event }) => event),
+      lastTrace: state.frequencyLog.at(-1)?.trace.slice() ?? [],
+    },
     taxRate: state.taxRate,
     speed: state.speed,
     smartMeters: {

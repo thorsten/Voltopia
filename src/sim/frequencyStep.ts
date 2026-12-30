@@ -1,6 +1,15 @@
-import { BALANCE } from '../shared/constants.ts';
+import { BALANCE, TICKS_PER_DAY, TICKS_PER_HISTORY_SAMPLE } from '../shared/constants.ts';
+import { DisasterKind, type FrequencyCause, type FrequencyEventInfo } from '../shared/types.ts';
+import {
+  maxSurvivableLoss,
+  simulateTrip,
+  type ReserveInput,
+  type TripConsequence,
+} from './frequency.ts';
 import { hashTileTick } from './hash.ts';
+import type { IslandResult } from './islandBalance.ts';
 import type { IslandOutage, IslandPool } from './islandPools.ts';
+import type { SimState } from './state.ts';
 
 /** Share of an island's demand still served during its outage (1 without one). */
 export function outageKeepShare(pool: IslandPool): number {
@@ -62,4 +71,258 @@ export function outageTicksRemaining(outage: IslandOutage): number {
   const f = BALANCE.frequency;
   const stepsLeft = Math.max(0, Math.round(outage.shedShare * f.restoreSteps) - 1);
   return outage.ticksLeft + stepsLeft * f.restoreStepTicks;
+}
+
+export interface IslandFrequencyInput {
+  result: IslandResult;
+  census: {
+    solarFarms: number;
+    windTurbines: number;
+    biogasPlants: number;
+    runOfRiverPlants: number;
+    tidalPlants: number;
+    geothermalPlants: number;
+  };
+  batteryPowerLimit: number;
+  batteryStored: number;
+  pumpedPowerLimit: number;
+  pumpedStored: number;
+  biogasCapacity: number;
+  demandResponseActive: boolean;
+}
+
+export interface IslandFrequencyFigures {
+  maxSurvivableLoss: number;
+  largestUnit: number;
+  reserveStatus: TripConsequence;
+}
+
+const NEUTRAL: IslandFrequencyFigures = {
+  maxSurvivableLoss: 0,
+  largestUnit: 0,
+  reserveStatus: 'held',
+};
+
+const SOURCES = ['solar', 'wind', 'biogas', 'hydro', 'tidal', 'geothermal'] as const;
+
+/** Plant count and output of each generating source on the island. */
+function sourcesOf(island: IslandFrequencyInput): {
+  counts: Record<string, number>;
+  totals: Record<string, number>;
+} {
+  const r = island.result;
+  const c = island.census;
+  return {
+    counts: {
+      solar: c.solarFarms,
+      wind: c.windTurbines,
+      biogas: c.biogasPlants,
+      hydro: c.runOfRiverPlants,
+      tidal: c.tidalPlants,
+      geothermal: c.geothermalPlants,
+    },
+    totals: {
+      solar: r.solar,
+      wind: r.wind,
+      biogas: r.biogas,
+      hydro: r.hydro,
+      tidal: r.tidal,
+      geothermal: r.geothermal,
+    },
+  };
+}
+
+/**
+ * Discrete losses since the previous tick: plants gone from the census
+ * (damage, bulldozing, a cut line) at their previous average output,
+ * and a wind cut-out (turbines unchanged, output now exactly zero).
+ * Gradual changes such as clouds or sunset never count.
+ */
+function lostGeneration(
+  previous: { counts: Record<string, number>; totals: Record<string, number> },
+  now: { counts: Record<string, number>; totals: Record<string, number> },
+): { loss: number; source: string; cutOut: boolean } {
+  let loss = 0;
+  let source = 'generation';
+  let largest = 0;
+  let cutOut = false;
+  for (const name of SOURCES) {
+    const before = previous.counts[name];
+    let part = 0;
+    if (now.counts[name] < before) {
+      part = ((before - now.counts[name]) * previous.totals[name]) / before;
+    } else if (name === 'wind' && before > 0 && previous.totals.wind > 0 && now.totals.wind === 0) {
+      part = previous.totals.wind;
+      cutOut = true;
+    }
+    loss += part;
+    if (part > largest) {
+      largest = part;
+      source = name;
+    }
+  }
+  return { loss, source, cutOut };
+}
+
+/** Free power of a storage pool: unused limit (capped by what is stored) plus charging that can stop. */
+function freeStorage(limit: number, stored: number, delta: number): number {
+  return Math.min(Math.max(0, limit - Math.abs(delta)), Math.max(0, stored)) + Math.max(0, delta);
+}
+
+function reserveOf(island: IslandFrequencyInput, pool: IslandPool): ReserveInput {
+  const r = island.result;
+  return {
+    load: r.consumptionThisTick,
+    spinning: {
+      biogas: r.biogas,
+      geothermal: r.geothermal,
+      hydro: r.hydro,
+      pumped: Math.max(0, -r.pumpedDelta),
+      tidal: r.tidal,
+    },
+    linkHeadroom: Math.max(0, r.importCapacity - r.gridImport),
+    battery: freeStorage(island.batteryPowerLimit, island.batteryStored, r.batteryDelta),
+    pumped: freeStorage(island.pumpedPowerLimit, island.pumpedStored, r.pumpedDelta),
+    demandResponse: island.demandResponseActive
+      ? Math.max(0, r.shedPool * Math.min(1, Math.max(0, pool.callBudget)) - r.shed)
+      : 0,
+    biogas: Math.max(0, island.biogasCapacity - r.biogas),
+  };
+}
+
+/** Trip candidates: per-plant average output by type, plus the import flow. */
+function units(
+  island: IslandFrequencyInput,
+): Array<{ source: string; total: number; each: number }> {
+  const r = island.result;
+  const c = island.census;
+  const list = [
+    { source: 'solar', total: r.solar, count: c.solarFarms },
+    { source: 'wind', total: r.wind, count: c.windTurbines },
+    { source: 'biogas', total: r.biogas, count: c.biogasPlants },
+    { source: 'hydro', total: r.hydro, count: c.runOfRiverPlants },
+    { source: 'tidal', total: r.tidal, count: c.tidalPlants },
+    { source: 'geothermal', total: r.geothermal, count: c.geothermalPlants },
+    { source: 'link', total: r.gridImport, count: 1 },
+  ];
+  return list
+    .filter((u) => u.count > 0 && u.total > 0)
+    .map((u) => ({ source: u.source, total: u.total, each: u.total / u.count }));
+}
+
+/** A spinning source loses the tripped plant's inertia too. */
+function withoutTripped(reserve: ReserveInput, source: string, loss: number): ReserveInput {
+  const s = { ...reserve.spinning };
+  if (source === 'biogas') s.biogas = Math.max(0, s.biogas - loss);
+  if (source === 'geothermal') s.geothermal = Math.max(0, s.geothermal - loss);
+  if (source === 'hydro') s.hydro = Math.max(0, s.hydro - loss);
+  if (source === 'tidal') s.tidal = Math.max(0, s.tidal - loss);
+  const linkHeadroom = source === 'link' ? 0 : reserve.linkHeadroom;
+  return { ...reserve, spinning: s, linkHeadroom };
+}
+
+function log(state: SimState, event: FrequencyEventInfo & { trace: number[] }): void {
+  state.frequencyLog.push(event);
+  if (state.frequencyLog.length > BALANCE.frequency.logSize) state.frequencyLog.shift();
+}
+
+/**
+ * discrete loss of generation), simulate it, start the
+ * sudden drop of non-dispatchable generation), simulate it, start the
+ * outage it causes, and refresh the cached reserve figures every stats
+ * sample. A lost plant or a wind cut-out trips only by the share the
+ * island needed (the previous tick's curtailment and export are subtracted).
+ * Returns the figures for the island's stats.
+ */
+export function frequencyAfterBalance(
+  state: SimState,
+  n: number,
+  pool: IslandPool,
+  island: IslandFrequencyInput,
+): IslandFrequencyFigures {
+  if (!state.gridFrequency) return NEUTRAL;
+  const f = BALANCE.frequency;
+  const key = state.islandKeys[n];
+  const r = island.result;
+  const load = r.consumptionThisTick;
+  const now = sourcesOf(island);
+  const previous = state.frequencyPrev.get(key);
+  state.frequencyPrev.set(key, {
+    counts: now.counts,
+    totals: now.totals,
+    slack: r.curtailment + r.gridExport,
+  });
+  if (load <= 0) {
+    state.frequencyReserve.delete(key);
+    return NEUTRAL;
+  }
+
+  const reserve = reserveOf(island, pool);
+  const candidates = units(island);
+  let trip: { cause: FrequencyCause; source: string; loss: number } | null = null;
+
+  if (state.rng.chance(f.tripRatePerDay / TICKS_PER_DAY) && candidates.length > 0) {
+    const sum = candidates.reduce((total, u) => total + u.total, 0);
+    let pick = state.rng.next() * sum;
+    const unit = candidates.find((u) => (pick -= u.total) < 0) ?? candidates[candidates.length - 1];
+    trip = { cause: 'random', source: unit.source, loss: unit.each };
+  }
+  const lost = previous ? lostGeneration(previous, now) : null;
+  if (lost && lost.loss > 0) {
+    const effective = Math.max(0, lost.loss - previous!.slack);
+    if (effective > 0) {
+      const storm =
+        lost.cutOut || state.disasters.active.some((e) => e.kind === DisasterKind.Storm);
+      trip = {
+        cause: storm ? 'storm' : 'disconnect',
+        source: lost.source,
+        loss: effective + (trip?.loss ?? 0),
+      };
+    }
+  }
+
+  if (trip) {
+    const result = simulateTrip({
+      ...withoutTripped(reserve, trip.source, trip.loss),
+      loss: trip.loss,
+    });
+    if (result.consequence !== 'held') {
+      startOutage(pool, result.consequence, result.shedShare, state.tick);
+    }
+    log(state, {
+      tick: state.tick,
+      island: n,
+      key,
+      cause: trip.cause,
+      source: trip.source,
+      loss: trip.loss,
+      nadir: result.nadir,
+      consequence: result.consequence,
+      shedShare: result.shedShare,
+      trace: result.trace,
+    });
+  }
+
+  const cached = state.frequencyReserve.get(key);
+  if (!cached || state.tick % TICKS_PER_HISTORY_SAMPLE === 0) {
+    const largest = candidates.reduce((max, u) => Math.max(max, u.each), 0);
+    const figures = {
+      maxSurvivableLoss: maxSurvivableLoss(reserve),
+      largestUnit: largest,
+      reserveStatus:
+        largest > 0
+          ? simulateTrip({
+              ...withoutTripped(
+                reserve,
+                candidates.find((u) => u.each === largest)!.source,
+                largest,
+              ),
+              loss: largest,
+            }).consequence
+          : ('held' as TripConsequence),
+    };
+    state.frequencyReserve.set(key, figures);
+    return figures;
+  }
+  return cached;
 }

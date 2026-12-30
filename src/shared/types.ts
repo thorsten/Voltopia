@@ -836,6 +836,30 @@ export interface IslandStats {
   gridExport: number;
   /** What this island's imports cost this tick (at the current spot price). */
   importCost: number;
+  /** Largest generation loss the island rides through without an outage. */
+  maxSurvivableLoss: number;
+  /** Average output of the island's largest trip candidate. */
+  largestUnit: number;
+  /** What losing the largest unit would do to the island. */
+  reserveStatus: 'ok' | 'shedding' | 'blackout';
+  /** The running load shedding or blackout, if any. */
+  outage: { kind: 'shedding' | 'blackout'; shedShare: number; ticksLeft: number } | null;
+}
+
+export type FrequencyCause = 'random' | 'storm' | 'disconnect';
+
+/** One grid frequency event (a trip and how the island weathered it). */
+export interface FrequencyEventInfo {
+  tick: number;
+  island: number;
+  key: number;
+  cause: FrequencyCause;
+  /** 'solar' | 'wind' | 'biogas' | 'hydro' | 'tidal' | 'geothermal' | 'link' | 'generation' */
+  source: string;
+  loss: number;
+  nadir: number;
+  consequence: 'held' | 'shedding' | 'blackout';
+  shedShare: number;
 }
 
 export interface GlobalStats {
@@ -862,6 +886,8 @@ export interface GlobalStats {
   energy: EnergyStats;
   /** Per-island figures of this tick, one entry per island (1..). */
   islands: IslandStats[];
+  /** Grid frequency: off for cities founded without it. */
+  frequency: { enabled: boolean; log: FrequencyEventInfo[]; lastTrace: number[] };
   /** Current tax rate, 0..MAX_TAX_RATE. */
   taxRate: number;
   speed: Speed;

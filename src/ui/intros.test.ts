@@ -47,6 +47,10 @@ function island(overrides: Partial<IslandStats> = {}): IslandStats {
     gridImport: 0,
     gridExport: 0,
     importCost: 0,
+    maxSurvivableLoss: 0,
+    largestUnit: 0,
+    reserveStatus: 'ok',
+    outage: null,
     ...overrides,
   };
 }

@@ -4,7 +4,13 @@ import { clearForest, windForestFactor } from './forest.ts';
 import { plantPrice } from './finance.ts';
 import { FULL_HEAT } from './geothermal.ts';
 import { IDLE_HEAT, nightNeedsHeat, type HeatTickResult } from './heat.ts';
-import { countDownOutage, isShed, outageKeepShare } from './frequencyStep.ts';
+import {
+  countDownOutage,
+  frequencyAfterBalance,
+  isShed,
+  outageKeepShare,
+  outageTicksRemaining,
+} from './frequencyStep.ts';
 import { hashTileTick } from './hash.ts';
 import { balanceIsland, type IslandResult } from './islandBalance.ts';
 import { isIsolatedPlant, isolatedPlants, isSupplySource, recomputeGrid } from './powerGrid.ts';
@@ -540,6 +546,19 @@ export function energyStep(state: SimState, input: EnergyTickInput): void {
     // The store takes heat, not electricity: one unit in, `cop` out.
     chargeTiles(state, heatStoreTiles, result.heatStoreCharge * heat.cop);
 
+    // Count the outage down first, so a trip found now keeps its full length.
+    if (state.gridFrequency) countDownOutage(pool);
+    const figures = frequencyAfterBalance(state, n, pool, {
+      result,
+      census: c,
+      batteryPowerLimit: c.batteries * BALANCE.energy.batteryPowerLimit,
+      batteryStored: battery.stored,
+      pumpedPowerLimit: c.pumpedCapacity * BALANCE.energy.pumpedStoragePowerLimit,
+      pumpedStored: pumped.stored,
+      biogasCapacity: c.biogasPlants * BALANCE.energy.biogasMaxOutput,
+      demandResponseActive: state.demandResponse.active,
+    });
+
     const stored = battery.stored + result.batteryDelta + pumped.stored + result.pumpedDelta;
     const capacity = battery.capacity + pumped.capacity;
     storedTotal += stored;
@@ -567,6 +586,16 @@ export function energyStep(state: SimState, input: EnergyTickInput): void {
       gridImport: result.gridImport,
       gridExport: result.gridExport,
       importCost: result.gridImport * BALANCE.market.importCostPerEnergyUnit * spotPrice,
+      maxSurvivableLoss: figures.maxSurvivableLoss,
+      largestUnit: figures.largestUnit,
+      reserveStatus: figures.reserveStatus === 'held' ? 'ok' : figures.reserveStatus,
+      outage: pool.outage
+        ? {
+            kind: pool.outage.kind,
+            shedShare: pool.outage.shedShare,
+            ticksLeft: outageTicksRemaining(pool.outage),
+          }
+        : null,
     });
 
     // Flag a deterministic, tick-varying share of this island's
@@ -580,8 +609,6 @@ export function energyStep(state: SimState, input: EnergyTickInput): void {
         isShed(pool, index) || (deficitShare > 0 && hashTileTick(index, state.tick) < deficitShare);
       setSupplied(state, index, undersupplied ? SupplyStatus.Undersupplied : SupplyStatus.Supplied);
     }
-
-    if (state.gridFrequency) countDownOutage(pool);
   }
   state.lastIslands = perIsland;
 

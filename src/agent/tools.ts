@@ -1177,6 +1177,8 @@ export function createAgentTools(ctx: AgentContext): AgentTool[] {
             gridImport: round(i.gridImport),
             gridExport: round(i.gridExport),
             importCost: round(i.importCost),
+            maxSurvivableLoss: round(i.maxSurvivableLoss),
+            largestUnit: round(i.largestUnit),
           })),
           history: s.energy.history.map((point) => ({
             generation: round(point.generation),

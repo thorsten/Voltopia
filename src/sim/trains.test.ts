@@ -347,6 +347,10 @@ describe('traction and stalling', () => {
         gridImport: 0,
         gridExport: 0,
         importCost: 0,
+        maxSurvivableLoss: 0,
+        largestUnit: 0,
+        reserveStatus: 'ok',
+        outage: null,
       },
     ];
     expect(yardDeficitShare(state).get(at(4, 11))).toBe(1);
@@ -392,6 +396,10 @@ describe('traction and stalling', () => {
         gridImport: 0,
         gridExport: 0,
         importCost: 0,
+        maxSurvivableLoss: 0,
+        largestUnit: 0,
+        reserveStatus: 'ok',
+        outage: null,
       },
     ];
     // Outside the window nothing dispatches: the whole fleet stands parked.
