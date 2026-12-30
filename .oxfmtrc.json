@@ -1,4 +1,4 @@
 {
   "singleQuote": true,
-  "ignorePatterns": ["src-tauri/target/", "src-tauri/gen/"]
+  "ignorePatterns": ["src-tauri/target/", "src-tauri/gen/", "src/render/vendor/"]
 }
