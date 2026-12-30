@@ -101,6 +101,8 @@ In `src/shared/constants.ts`, inside `BALANCE`, after the `demandResponse` block
    */
   frequency: {
     baseHz: 50,
+    /** Lowest value the simulation reaches: the island is dark long before. */
+    floorHz: 45,
     stepSeconds: 0.25,
     steps: 120,
     /** Share of the gap to 50 Hz closed per second once the loss is covered. */
@@ -205,9 +207,10 @@ describe('simulateTrip', () => {
 
   it('falls deeper with more loss and less inertia', () => {
     const spinning = { biogas: 200, geothermal: 0, hydro: 0, pumped: 0, tidal: 0 };
-    const small = simulateTrip({ ...reserve({ spinning, battery: 60 }), loss: 20 });
-    const big = simulateTrip({ ...reserve({ spinning, battery: 60 }), loss: 60 });
-    const light = simulateTrip({ ...reserve({ battery: 60 }), loss: 20 });
+    // Biogas answers after a delay and a ramp, so the fall shows before it.
+    const small = simulateTrip({ ...reserve({ spinning, biogas: 300 }), loss: 20 });
+    const big = simulateTrip({ ...reserve({ spinning, biogas: 300 }), loss: 60 });
+    const light = simulateTrip({ ...reserve({ biogas: 300 }), loss: 20 });
     expect(big.nadir).toBeLessThan(small.nadir);
     expect(light.nadir).toBeLessThan(small.nadir);
   });
@@ -218,8 +221,8 @@ describe('simulateTrip', () => {
 
   it('demand response raises the nadir', () => {
     const spinning = { biogas: 100, geothermal: 0, hydro: 0, pumped: 0, tidal: 0 };
-    const without = simulateTrip({ ...reserve({ spinning }), loss: 40 });
-    const withDr = simulateTrip({ ...reserve({ spinning, demandResponse: 60 }), loss: 40 });
+    const without = simulateTrip({ ...reserve({ spinning }), loss: 20 });
+    const withDr = simulateTrip({ ...reserve({ spinning, demandResponse: 60 }), loss: 20 });
     expect(withDr.nadir).toBeGreaterThan(without.nadir);
   });
 
@@ -242,6 +245,11 @@ describe('simulateTrip', () => {
     expect(result.shedShare).toBeCloseTo(expected, 10);
     expect(result.shedShare).toBeGreaterThan(0);
     expect(result.shedShare).toBeLessThanOrEqual(F.maxShedShare);
+  });
+
+  it('never falls below the floor', () => {
+    const r = simulateTrip({ ...reserve(), loss: 300 });
+    expect(Math.min(...r.trace)).toBe(F.floorHz);
   });
 
   it('recovers toward 50 Hz once the reserve covers the loss', () => {
@@ -386,6 +394,7 @@ export function simulateTrip(input: TripInput): TripResult {
       hz += (f.baseHz - hz) * Math.min(1, f.recoveryPerSecond * f.stepSeconds);
     } else {
       hz += (f.baseHz * (response - input.loss) * f.stepSeconds) / (2 * energy);
+      hz = Math.max(f.floorHz, hz);
     }
     nadir = Math.min(nadir, hz);
     trace.push(hz);
