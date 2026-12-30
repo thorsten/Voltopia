@@ -577,7 +577,7 @@ export interface SimState {
     shedTotal: number;
     /** Deficit ticks seen today, for the districtGrid goal; persisted like warmWinterTicks. */
     districtDeficitTicks: number;
-    /** Ticks today with load shedding or a blackout, for the stableGrid goal; persisted. */
+    /** Ticks today with an outage (shedding or blackout) running, for the stableGrid goal; persisted. */
     frequencyFailures: number;
   };
   /** Monotonic id source for vehicles (not persisted). */
@@ -1772,7 +1772,8 @@ export function deserializeState(save: SaveGame): SimState {
         flexBacklog: Math.max(0, flexBacklog),
         callBudget: Math.min(callBudgetTicks(), Math.max(0, callBudget)),
       };
-      if (outage && outage[2] > 0 && outage[1] > 0) {
+      // Without grid frequency nothing would ever end an outage: drop it.
+      if (state.gridFrequency && outage && outage[2] > 0 && outage[1] > 0) {
         pool.outage = {
           kind: outage[0] === 1 ? 'blackout' : 'shedding',
           shedShare: Math.min(1, outage[1]),

@@ -854,6 +854,30 @@ describe('stableGrid', () => {
     expect(state.goalsAchieved.has('stableGrid')).toBe(true);
   });
 
+  it('an outage carried over midnight blocks the next day', () => {
+    const state = litCity();
+    state.tick = TICKS_PER_DAY - 1;
+    state.islandPools.set(0, {
+      flexBacklog: 0,
+      callBudget: 0,
+      outage: { kind: 'blackout', shedShare: 1, ticksLeft: 5, startTick: 1 },
+    });
+    goalsStep(state); // outage running on the last tick of the day
+    state.tick = TICKS_PER_DAY;
+    goalsStep(state); // day boundary: yesterday failed
+    expect(state.goalsAchieved.has('stableGrid')).toBe(false);
+    state.tick = TICKS_PER_DAY + 1;
+    goalsStep(state); // still dark: today fails as well
+    expect(state.goalProgress.frequencyFailures).toBe(1);
+    state.islandPools.clear();
+    state.tick = TICKS_PER_DAY * 2;
+    goalsStep(state);
+    expect(state.goalsAchieved.has('stableGrid')).toBe(false);
+    state.tick = TICKS_PER_DAY * 3;
+    goalsStep(state);
+    expect(state.goalsAchieved.has('stableGrid')).toBe(true);
+  });
+
   it('ignores held events and round-trips the counter through a save', () => {
     const state = litCity();
     state.tick = TICKS_PER_DAY - 1;

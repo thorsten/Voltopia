@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FrequencyEventInfo } from '../shared/types.ts';
-import { eventMessageVars, newConsequenceEvents } from './frequencyFormat.ts';
+import { eventMessageVars, newConsequenceEvents, pickToastEvent } from './frequencyFormat.ts';
 
 const event = (over: Partial<FrequencyEventInfo> = {}): FrequencyEventInfo => ({
   tick: 10,
@@ -16,6 +16,13 @@ const event = (over: Partial<FrequencyEventInfo> = {}): FrequencyEventInfo => ({
 });
 
 describe('frequencyFormat', () => {
+  it('toasts a blackout over later shedding, else the latest event', () => {
+    const shed = event({ tick: 20 });
+    const dark = event({ tick: 15, consequence: 'blackout' });
+    expect(pickToastEvent([dark, shed])).toBe(dark);
+    expect(pickToastEvent([event({ tick: 11 }), shed])).toBe(shed);
+  });
+
   it('formats the banner values', () => {
     expect(eventMessageVars(event())).toEqual({
       district: 2,

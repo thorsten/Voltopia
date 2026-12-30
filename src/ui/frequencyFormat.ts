@@ -21,3 +21,8 @@ export function newConsequenceEvents(
 ): FrequencyEventInfo[] {
   return log.filter((e) => e.tick > seenTick && e.consequence !== 'held');
 }
+
+/** The event to toast: a blackout outranks shedding, otherwise the latest. */
+export function pickToastEvent(fresh: FrequencyEventInfo[]): FrequencyEventInfo {
+  return fresh.find((e) => e.consequence === 'blackout') ?? fresh[fresh.length - 1];
+}

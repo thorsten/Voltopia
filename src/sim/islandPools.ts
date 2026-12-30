@@ -3,7 +3,6 @@ import { callBudgetTicks } from './demandResponse.ts';
 import { recomputeGrid } from './powerGrid.ts';
 import type { SimState } from './state.ts';
 
-/** Per-island state that must survive a grid recompute: keyed by the island's lowest tile index. */
 /** An island's automatic load shedding or blackout after a trip (see frequencyStep.ts). */
 export interface IslandOutage {
   kind: 'shedding' | 'blackout';
@@ -26,6 +25,7 @@ export function worseOutage(
   return a.ticksLeft >= b.ticksLeft ? a : b;
 }
 
+/** Per-island state that must survive a grid recompute: keyed by the island's lowest tile index. */
 export interface IslandPool {
   /** Deferred flexible energy waiting for renewable surplus (energy units). */
   flexBacklog: number;
@@ -51,7 +51,11 @@ function freshPool(): IslandPool {
   return { flexBacklog: 0, callBudget: callBudgetTicks() };
 }
 
-/** Fold `pool` into whatever `map` already holds for new island `n` (sum backlog, min budget). */
+/**
+ * Fold `pool` into whatever `map` already holds for new island `n` (sum
+ * backlog, min budget, the worse outage). The transient frequency
+ * snapshots stay with the surviving pool.
+ */
 function mergeInto(map: Map<number, IslandPool>, n: number, pool: IslandPool): void {
   const existing = map.get(n);
   if (!existing) {
@@ -78,6 +82,9 @@ function mergeInto(map: Map<number, IslandPool>, n: number, pool: IslandPool): v
  * on the same new island merge (`flexBacklog` summed, `callBudget` =
  * min). A new island nobody's old tiles overlap starts fresh. The daily
  * budget refill runs here for every pool on the first tick of a day.
+ * Outages: a merge keeps the worse one; a split copies the outage to
+ * every fragment. The transient frequency snapshots travel with the
+ * inherited pool only (the larger fragment).
  */
 export function syncIslandPools(state: SimState): void {
   recomputeGrid(state);

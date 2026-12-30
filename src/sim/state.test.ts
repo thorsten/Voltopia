@@ -992,6 +992,7 @@ describe('railway persistence', () => {
 describe('island pool outage save', () => {
   it('round-trips an outage on an island pool and reads 3-element tuples', () => {
     const state = createSimState(1, 24);
+    state.gridFrequency = true;
     state.money = 1e9;
     placePlant(state, tileIndex(2, 2, 24), PlantType.WindTurbine);
     recomputeGrid(state);
@@ -1018,6 +1019,23 @@ describe('island pool outage save', () => {
     const oldLoaded = deserializeState(old);
     recomputeGrid(oldLoaded);
     expect(poolForIsland(oldLoaded, 1).outage).toBeUndefined();
+  });
+});
+
+describe('outage in a save without grid frequency', () => {
+  it('is dropped on load, so a hand-edited save cannot stay dark', () => {
+    const state = createSimState(1, 24);
+    state.gridFrequency = true;
+    state.money = 1e9;
+    placePlant(state, tileIndex(2, 2, 24), PlantType.WindTurbine);
+    recomputeGrid(state);
+    syncIslandPools(state);
+    poolForIsland(state, 1).outage = { kind: 'blackout', shedShare: 1, ticksLeft: 7, startTick: 3 };
+    const save = serializeState(state);
+    delete save.gridFrequency;
+    const loaded = deserializeState(save);
+    recomputeGrid(loaded);
+    expect(poolForIsland(loaded, 1).outage).toBeUndefined();
   });
 });
 

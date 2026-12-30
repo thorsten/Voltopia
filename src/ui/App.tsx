@@ -367,12 +367,12 @@ function Game({
 
   const startNewGame = (): Promise<void> => cityReloader.replaceCityAndReload(null);
 
+  const playAlarm = useCallback(() => sound.play('alarm'), []);
+
   // Agent tools (WebMCP + window.voltopia); a new city from a tool goes
   // through the same pending-options reload as the new-game dialog.
   // start_new_city always supplies disasterScale, but NewCityOptions
   // leaves it optional (other callers may not), so fill the default here too.
-  const playAlarm = useCallback(() => sound.play('alarm'), []);
-
   const startNewCityFromTool = useCallback((options: NewCityOptions) => {
     storePendingNewGame({
       ...options,

@@ -388,7 +388,7 @@ export function TileInspector({
           info.plantType === PlantType.Battery && (
             <Row
               label={t('inspect.fastReserve')}
-              value={`${BALANCE.energy.batteryPowerLimit}`}
+              value={`${BALANCE.energy.batteryPowerLimit} EU`}
               testId="inspect-fast-reserve"
             />
           )}

@@ -305,9 +305,15 @@ export function goalsStep(state: SimState): void {
     progress.districtDeficitTicks = 0;
   }
 
-  // A whole day without load shedding or a blackout (one failing tick blocks the day).
+  // A whole day without load shedding or a blackout. Any tick with an
+  // outage running (or a new consequence event) blocks the day, so a
+  // blackout carried over midnight blocks the next day too.
   if (state.gridFrequency) {
-    if (state.frequencyLog.some((e) => e.tick === state.tick && e.consequence !== 'held')) {
+    const outageNow = [...state.islandPools.values()].some((p) => p.outage);
+    if (
+      outageNow ||
+      state.frequencyLog.some((e) => e.tick === state.tick && e.consequence !== 'held')
+    ) {
       progress.frequencyFailures++;
     }
     if (state.tick % TICKS_PER_DAY === 0) {

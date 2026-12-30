@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GlobalStats } from '../shared/types.ts';
-import { eventMessageVars, newConsequenceEvents } from './frequencyFormat.ts';
+import { eventMessageVars, newConsequenceEvents, pickToastEvent } from './frequencyFormat.ts';
 import { useI18n, type TranslationKey } from './i18n.tsx';
 
 const TOAST_MS = 5000;
@@ -26,8 +26,8 @@ export function FrequencyBanner({
     }
     const fresh = newConsequenceEvents(log, seenTick.current);
     if (fresh.length === 0) return;
-    const event = fresh[fresh.length - 1];
-    seenTick.current = event.tick;
+    const event = pickToastEvent(fresh);
+    seenTick.current = fresh[fresh.length - 1].tick;
     const vars = eventMessageVars(event);
     const kind = event.consequence === 'blackout' ? 'blackout' : 'shedding';
     setToast(
@@ -36,7 +36,7 @@ export function FrequencyBanner({
         source: t(`frequency.source.${event.source}` as TranslationKey),
       }),
     );
-    if (event.consequence === 'blackout') onBlackout?.();
+    if (fresh.some((e) => e.consequence === 'blackout')) onBlackout?.();
   }, [frequency.log, t, onBlackout]);
 
   // Separate effect so a new stats object does not restart the 5 s timer.
