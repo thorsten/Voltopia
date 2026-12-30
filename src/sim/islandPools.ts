@@ -33,6 +33,18 @@ export interface IslandPool {
   callBudget: number;
   /** Load shedding or blackout in progress on this island, if any. */
   outage?: IslandOutage;
+  /** Last tick's plants and output, to spot a lost plant (transient, never saved). */
+  frequencyPrev?: {
+    counts: Record<string, number>;
+    totals: Record<string, number>;
+    slack: number;
+  };
+  /** Reserve figures from the last stats sample (transient, never saved). */
+  frequencyReserve?: {
+    maxSurvivableLoss: number;
+    largestUnit: number;
+    reserveStatus: 'held' | 'shedding' | 'blackout';
+  };
 }
 
 function freshPool(): IslandPool {

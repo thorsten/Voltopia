@@ -615,27 +615,6 @@ export interface SimState {
   lastIslands: IslandStats[];
   /** Last grid frequency events, newest last (in memory only). */
   frequencyLog: Array<FrequencyEventInfo & { trace: number[] }>;
-  /**
-   * Island key → last tick's plant counts and output per source, and
-   * the surplus (curtailment plus export) it had to spare (in memory only).
-   */
-  frequencyPrev: Map<
-    number,
-    {
-      counts: Record<string, number>;
-      totals: Record<string, number>;
-      slack: number;
-    }
-  >;
-  /** Island key → reserve figures from the last stats sample (in memory only). */
-  frequencyReserve: Map<
-    number,
-    {
-      maxSurvivableLoss: number;
-      largestUnit: number;
-      reserveStatus: 'held' | 'shedding' | 'blackout';
-    }
-  >;
   /** Set by the energy step; consumed by growth/happiness. */
   lastEnergy: {
     solar: number;
@@ -907,8 +886,6 @@ export function createSimState(
     inspectedTile: -1,
     lastIslands: [],
     frequencyLog: [],
-    frequencyPrev: new Map(),
-    frequencyReserve: new Map(),
     lastEnergy: {
       solar: 0,
       wind: 0,

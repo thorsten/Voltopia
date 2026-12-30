@@ -170,6 +170,19 @@ describe('trips', () => {
     expect(event?.loss).toBeCloseTo(output / 2);
   });
 
+  it('losing the plant on the island key tile still trips', () => {
+    const state = town();
+    placePlant(state, at(4, 5), PlantType.BiogasPlant);
+    recomputeGrid(state);
+    energyStep(state, { chargingByIsland: charging(state) });
+    const keyBefore = state.islandKeys[1];
+    bulldozeTiles(state, [at(4, 4)]);
+    recomputeGrid(state);
+    expect(state.islandKeys[1]).not.toBe(keyBefore);
+    energyStep(state, { chargingByIsland: charging(state) });
+    expect(state.frequencyLog.at(-1)?.cause).toBe('disconnect');
+  });
+
   it('a lost plant is a storm trip while a storm is active', () => {
     const state = town();
     placePlant(state, at(4, 5), PlantType.BiogasPlant);
@@ -187,7 +200,7 @@ describe('trips', () => {
     placePlant(state, at(4, 5), PlantType.BiogasPlant);
     recomputeGrid(state);
     energyStep(state, { chargingByIsland: charging(state) });
-    const prev = state.frequencyPrev.get(state.islandKeys[1])!;
+    const prev = poolForIsland(state, 1).frequencyPrev!;
     prev.slack = 1e6;
     bulldozeTiles(state, [at(4, 5)]);
     recomputeGrid(state);
@@ -203,7 +216,7 @@ describe('trips', () => {
     energyStep(state, { chargingByIsland: charging(state) });
     const wind = state.lastEnergy.wind;
     expect(wind).toBeGreaterThan(0);
-    state.frequencyPrev.get(state.islandKeys[1])!.slack = 0;
+    poolForIsland(state, 1).frequencyPrev!.slack = 0;
     state.weather.windSpeed = BALANCE.energy.windCutOutSpeed + 0.05;
     energyStep(state, { chargingByIsland: charging(state) });
     const event = state.frequencyLog.at(-1);
@@ -219,7 +232,8 @@ describe('trips', () => {
     const event = state.frequencyLog.at(-1)!;
     expect(event.cause).toBe('random');
     expect(event.source).toBe('biogas');
-    if (event.consequence !== 'held') expect(poolForIsland(state, 1).outage).toBeDefined();
+    expect(event.consequence).toBe('blackout');
+    expect(poolForIsland(state, 1).outage?.kind).toBe('blackout');
   });
 
   it('ordinary weather never trips over ten days', () => {

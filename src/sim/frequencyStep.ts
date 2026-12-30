@@ -10,6 +10,7 @@ import { hashTileTick } from './hash.ts';
 import type { IslandResult } from './islandBalance.ts';
 import type { IslandOutage, IslandPool } from './islandPools.ts';
 import type { SimState } from './state.ts';
+import { effectiveWind } from './weather.ts';
 
 /** Share of an island's demand still served during its outage (1 without one). */
 export function outageKeepShare(pool: IslandPool): number {
@@ -141,6 +142,7 @@ function sourcesOf(island: IslandFrequencyInput): {
 function lostGeneration(
   previous: { counts: Record<string, number>; totals: Record<string, number> },
   now: { counts: Record<string, number>; totals: Record<string, number> },
+  windCutOut: boolean,
 ): { loss: number; source: string; cutOut: boolean } {
   let loss = 0;
   let source = 'generation';
@@ -151,7 +153,13 @@ function lostGeneration(
     let part = 0;
     if (now.counts[name] < before) {
       part = ((before - now.counts[name]) * previous.totals[name]) / before;
-    } else if (name === 'wind' && before > 0 && previous.totals.wind > 0 && now.totals.wind === 0) {
+    } else if (
+      windCutOut &&
+      name === 'wind' &&
+      before > 0 &&
+      previous.totals.wind > 0 &&
+      now.totals.wind === 0
+    ) {
       part = previous.totals.wind;
       cutOut = true;
     }
@@ -227,11 +235,13 @@ function log(state: SimState, event: FrequencyEventInfo & { trace: number[] }): 
 }
 
 /**
- * discrete loss of generation), simulate it, start the
- * sudden drop of non-dispatchable generation), simulate it, start the
+ * After the island's balance: detect a trip, simulate it, start the
  * outage it causes, and refresh the cached reserve figures every stats
- * sample. A lost plant or a wind cut-out trips only by the share the
- * island needed (the previous tick's curtailment and export are subtracted).
+ * sample. A trip is a seeded random one, a plant gone from the island
+ * since the previous tick, or a wind cut-out. A lost plant or cut-out
+ * only trips by the share the island needed (the previous tick's
+ * curtailment and export are subtracted). The snapshot lives on the
+ * island's pool, so it follows the island across re-partitions.
  * Returns the figures for the island's stats.
  */
 export function frequencyAfterBalance(
@@ -246,44 +256,50 @@ export function frequencyAfterBalance(
   const r = island.result;
   const load = r.consumptionThisTick;
   const now = sourcesOf(island);
-  const previous = state.frequencyPrev.get(key);
-  state.frequencyPrev.set(key, {
+  const previous = pool.frequencyPrev;
+  pool.frequencyPrev = {
     counts: now.counts,
     totals: now.totals,
     slack: r.curtailment + r.gridExport,
-  });
+  };
   if (load <= 0) {
-    state.frequencyReserve.delete(key);
+    delete pool.frequencyReserve;
     return NEUTRAL;
   }
 
   const reserve = reserveOf(island, pool);
   const candidates = units(island);
+  let random: { source: string; loss: number } | null = null;
   let trip: { cause: FrequencyCause; source: string; loss: number } | null = null;
 
   if (state.rng.chance(f.tripRatePerDay / TICKS_PER_DAY) && candidates.length > 0) {
     const sum = candidates.reduce((total, u) => total + u.total, 0);
     let pick = state.rng.next() * sum;
     const unit = candidates.find((u) => (pick -= u.total) < 0) ?? candidates[candidates.length - 1];
-    trip = { cause: 'random', source: unit.source, loss: unit.each };
+    random = { source: unit.source, loss: unit.each };
+    trip = { cause: 'random', ...random };
   }
-  const lost = previous ? lostGeneration(previous, now) : null;
-  if (lost && lost.loss > 0) {
-    const effective = Math.max(0, lost.loss - previous!.slack);
+  // Below the cut-in speed the wind output is zero too, which is no trip.
+  const windCutOut = effectiveWind(state.weather) >= BALANCE.energy.windCutOutSpeed;
+  const lost = previous ? lostGeneration(previous, now, windCutOut) : null;
+  if (previous && lost && lost.loss > 0) {
+    const effective = Math.max(0, lost.loss - previous.slack);
     if (effective > 0) {
       const storm =
         lost.cutOut || state.disasters.active.some((e) => e.kind === DisasterKind.Storm);
       trip = {
         cause: storm ? 'storm' : 'disconnect',
         source: lost.source,
-        loss: effective + (trip?.loss ?? 0),
+        loss: effective + (random?.loss ?? 0),
       };
     }
   }
 
   if (trip) {
     const result = simulateTrip({
-      ...withoutTripped(reserve, trip.source, trip.loss),
+      // A lost plant is already gone from the result; only a random trip
+      // still counts in the spinning sources.
+      ...(random ? withoutTripped(reserve, random.source, random.loss) : reserve),
       loss: trip.loss,
     });
     if (result.consequence !== 'held') {
@@ -303,7 +319,7 @@ export function frequencyAfterBalance(
     });
   }
 
-  const cached = state.frequencyReserve.get(key);
+  const cached = pool.frequencyReserve;
   if (!cached || state.tick % TICKS_PER_HISTORY_SAMPLE === 0) {
     const largest = candidates.reduce((max, u) => Math.max(max, u.each), 0);
     const figures = {
@@ -321,7 +337,7 @@ export function frequencyAfterBalance(
             }).consequence
           : ('held' as TripConsequence),
     };
-    state.frequencyReserve.set(key, figures);
+    pool.frequencyReserve = figures;
     return figures;
   }
   return cached;
