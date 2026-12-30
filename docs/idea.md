@@ -341,27 +341,30 @@ next, roughly in the order we would build them.
   load shedding (10-60 % of buildings dark for 20 ticks) and a blackout
   (60 ticks dark, then restored in four steps); the district list shows
   how large a loss each island survives against its largest unit.
+  A cut-out of the wind fleet trips only during a storm disaster (in
+  ordinary weather turbines ramp down and the shortfall stays a
+  balance deficit), and a substation lends the island a fixed frequency
+  support per substation, independent of what it imports.
   Probe (64² town, 2 789 EU/tick peak load, 24 wind + 18 solar,
   disasters off, 60 days × seeds 1-4, trips summed over the four
-  seeds; "storm" are high-wind cut-outs in ordinary weather, 0
-  `disconnect` trips in every setup):
+  seeds; every trip was a random one — 0 cut-out and 0 `disconnect`
+  trips in every setup):
 
-  | Setup                    | Random trips held/shed/black | Cut-out trips (black) | Outage ticks |
-  | ------------------------ | ---------------------------- | --------------------- | ------------ |
-  | 1 isolated, wind + solar | 1 / 1 / 28                   | 136 (136)             | 1.8 %        |
-  | 2 + 2 batteries (~10 %)  | 36 / 2 / 5                   | 125 (123)             | 1.4 %        |
-  | 3 + 9 biogas (~30 %)     | 10 / 11 / 12                 | 148 (147)             | 1.9 %        |
-  | 4 + 1 substation         | 5 / 0 / 27                   | 157 (157)             | 2.0 %        |
+  | Setup                    | Trips held / shed / black | Blackouts per 30 days | Outage ticks | Survives vs largest unit |
+  | ------------------------ | ------------------------- | --------------------- | ------------ | ------------------------ |
+  | 1 isolated, wind + solar | 1 / 2 / 30                | 3.8                   | 0.4 %        | 5 vs 80                  |
+  | 2 + 2 batteries (~10 %)  | 27 / 2 / 14               | 1.8                   | 0.2 %        | 243 vs 80                |
+  | 3 + 9 biogas (~30 %)     | 12 / 11 / 7               | 0.9                   | 0.2 %        | 83 vs 90                 |
+  | 4 + 1 substation         | 32 / 0 / 6                | 0.8                   | 0.1 %        | 155 vs 80                |
 
-  Changed: `BALANCE.frequency.minInertiaSeconds` 1 → 2 (setup 3 held
-  10 of 33 random trips instead of 3 of 26). Open: a cut-out drops the
-  whole wind fleet at once (median 1 500-1 900 EU/tick, ~60 % of the
-  load) on about one day in five, often several times as the wind
-  hovers around the cut-out speed, so every setup sees about 20
-  blackouts a month from it; one substation's 60 EU/tick of import
-  headroom is below one turbine's output, so it does not hold a random
-  trip either. Both need a model change (staggered cut-out, link
-  sizing), not tuning.
+  Changed: `BALANCE.frequency.minInertiaSeconds` 1 → 2 (idle biogas
+  catches more one-plant trips; an island without reserve still goes
+  dark) and the new `linkSupportPerSubstation` 150 (one substation
+  holds a wind turbine's ~80-120 EU/tick). Open: the batteries'
+  blackouts are wind trips at night, when the two batteries already
+  discharge at their power limit or are empty and have no reserve
+  left; the substation's six blackouts are all trips of the import
+  flow itself, which takes the link support with it.
 
 - **Policies / ordinances** (done): four switches in the console, each
   with a daily administration cost (budget line "policies"), a
