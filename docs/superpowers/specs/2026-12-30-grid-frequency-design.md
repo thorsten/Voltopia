@@ -204,7 +204,9 @@ event with its trace only when it changes.
   batteries show their fast reserve.
 - **Goal `stableGrid`** (`goals.ts`): a day in which every island with
   buildings held each of its trips (or had none), so no island went
-  into shedding or blackout. Only with the toggle on.
+  into shedding or blackout. Only with the toggle on. Counted in
+  ticks: any tick with an island outage running blocks the day, so a
+  blackout carried over midnight also blocks the next day.
 - **Coach intro** (`intros.ts`, two steps), starting with the first
   load shedding: (1) batteries and demand response hold the frequency
   — confirmed when the island's reserve status turns green; (2) a
@@ -329,6 +331,9 @@ details; the sections above are superseded where they disagree.
 - **The coach intro triggers on the event log** (any shedding or
   blackout among the logged events), because intros need their
   trigger to hold for 40 ticks and shedding lasts 20.
+- **Cutting a line counts the fragment's whole previous generation as
+  lost** on the island that keeps the pool (gross, not net of the
+  fragment's own load). Accepted.
 - **`GlobalStats.frequency`** carries `enabled`, the log without traces
   and the latest event's trace; agents read `get_frequency_events`
   from it.
