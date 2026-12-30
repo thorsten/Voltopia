@@ -595,7 +595,7 @@ test('overlay toggle switches modes', async ({ page }) => {
   await expect(page.getByTestId('overlay-off')).toHaveClass(/active/);
 });
 
-test('the new-game dialog founds a city with grid frequency and the district shows its reserve', async ({
+test('the new-game dialog founds a city with grid frequency and lists its districts', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -622,8 +622,10 @@ test('the new-game dialog founds a city with grid frequency and the district sho
   const [{ x, y }] = land.tiles as Array<{ x: number; y: number }>;
   expect((await call('place_plant', { plant: 'biogas', x, y })).ok).toBe(true);
   await call('advance_time', { ticks: 21 });
-  const drawer = page.getByTestId('hud-drawer');
-  if (!(await drawer.isVisible())) await page.getByTestId('hud-details-toggle').click();
+  // The drawer starts open by default: cycle it closed then open.
+  await page.getByTestId('hud-details-toggle').click();
+  await expect(page.getByTestId('hud-drawer')).toBeHidden();
+  await page.getByTestId('hud-details-toggle').click();
   await expect(page.getByTestId('district-list')).toBeVisible();
 });
 
