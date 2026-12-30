@@ -1856,6 +1856,16 @@ describe('agent tools: town import', () => {
     expect(city.layout!.road.length).toBe(96 * 96);
   });
 
+  it('import_town passes gridFrequency (default true) into the new city', async () => {
+    const harness = createHarness();
+    harness.ctx.fetch = fakeOsmFetch().fetch;
+    await harness.call('import_town', { query: 'Bach' });
+    expect(harness.newCities[0]).toMatchObject({ gridFrequency: true });
+    resetSearchGate();
+    await harness.call('import_town', { query: 'Bach', gridFrequency: false });
+    expect(harness.newCities[1]).toMatchObject({ gridFrequency: false });
+  });
+
   it('import_town takes coordinates without a search and the start_new_city options', async () => {
     const harness = createHarness();
     const { fetch, calls } = fakeOsmFetch();

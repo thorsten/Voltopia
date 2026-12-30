@@ -2105,7 +2105,7 @@ export function createAgentTools(ctx: AgentContext): AgentTool[] {
         'disasters (off, mild, normal, harsh; default normal, off in a sandbox) — the same ' +
         'intensity dial as the new-game dialog; "off" founds a city with no storms, fires or ' +
         'floods. ' +
-        'gridFrequency (default true) adds trips, load shedding and blackouts. ',
+        'gridFrequency (default true) adds trips, load shedding and blackouts.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -2184,8 +2184,8 @@ export function createAgentTools(ctx: AgentContext): AgentTool[] {
         "difficulty's money; the player then builds generation and storage. Returns the " +
         'town name, the bbox (west, south, east, ' +
         'north) and the rasterisation report (metresPerTile, counts per layer, roadComponents, ' +
-        'droppedZones, thinned, skippedHighways). difficulty, seed, disasters and sandbox work ' +
-        "as in start_new_city. Nominatim's usage policy: one request per second, no search " +
+        'droppedZones, thinned, skippedHighways). difficulty, seed, disasters, sandbox and ' +
+        "gridFrequency work as in start_new_city. Nominatim's usage policy: one request per second, no search " +
         'loops — one search per town the user named. Errors carry the import code (searchFailed, ' +
         'fetchFailed, notOsm, empty, boxTooLarge, aborted).',
       inputSchema: {
@@ -2202,6 +2202,11 @@ export function createAgentTools(ctx: AgentContext): AgentTool[] {
           sandbox: {
             type: 'boolean',
             description: 'Unlimited money, no credit, grant or goals; disasters default to off.',
+          },
+          gridFrequency: {
+            type: 'boolean',
+            description:
+              'Grid frequency (default true): sudden plant losses must be caught by inertia and fast reserve, or the district sheds load or blacks out.',
           },
         },
       },
