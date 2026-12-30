@@ -23,6 +23,7 @@ import {
 } from '../shared/types.ts';
 import { disasterLabelKey, useI18n, type TranslationKey } from './i18n.tsx';
 import { isSupplySource } from '../shared/plants.ts';
+import { plantInertiaSeconds } from '../shared/frequency.ts';
 
 /** What felling the woods on a tile of this growth stage costs. */
 function fellingFee(stage: number): number {
@@ -150,7 +151,15 @@ function tileTitle(info: TileInfo, t: (key: TranslationKey) => string): string {
   return t('inspect.empty');
 }
 
-export function TileInspector({ info, onClose }: { info: TileInfo; onClose: () => void }) {
+export function TileInspector({
+  info,
+  onClose,
+  frequencyEnabled = false,
+}: {
+  info: TileInfo;
+  onClose: () => void;
+  frequencyEnabled?: boolean;
+}) {
   const { t } = useI18n();
   const isBuilding = info.tileType === TileType.Empty && info.density > 0;
   const isZoned = info.tileType === TileType.Empty && info.zone !== Zone.None;
@@ -365,6 +374,24 @@ export function TileInspector({ info, onClose }: { info: TileInfo; onClose: () =
             />
           </>
         )}
+        {frequencyEnabled &&
+          info.tileType === TileType.Plant &&
+          plantInertiaSeconds(info.plantType) > 0 && (
+            <Row
+              label={t('inspect.inertia')}
+              value={t('inspect.inertia.value', { seconds: plantInertiaSeconds(info.plantType) })}
+              testId="inspect-inertia"
+            />
+          )}
+        {frequencyEnabled &&
+          info.tileType === TileType.Plant &&
+          info.plantType === PlantType.Battery && (
+            <Row
+              label={t('inspect.fastReserve')}
+              value={`${BALANCE.energy.batteryPowerLimit}`}
+              testId="inspect-fast-reserve"
+            />
+          )}
         {info.storageCapacity > 0 && (
           <Row
             label={t('inspect.storedEnergy')}

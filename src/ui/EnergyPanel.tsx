@@ -1,4 +1,5 @@
 import type { EnergyStats, GlobalStats, IslandStats } from '../shared/types.ts';
+import { FrequencyChart } from './FrequencyChart.tsx';
 import { DistrictList } from './DistrictList.tsx';
 import { useI18n } from './i18n.tsx';
 import { useSmoothedNumber } from './useSmoothedNumber.ts';
@@ -81,6 +82,7 @@ export function EnergyPanel({
   islands,
   selectedIsland,
   onSelectIsland,
+  frequency,
 }: {
   energy: EnergyStats;
   riverFlow: number;
@@ -89,6 +91,7 @@ export function EnergyPanel({
   islands: IslandStats[];
   selectedIsland: number;
   onSelectIsland: (n: number) => void;
+  frequency: GlobalStats['frequency'];
 }) {
   const { t } = useI18n();
   const totalGeneration =
@@ -299,7 +302,9 @@ export function EnergyPanel({
         islands={islands}
         selectedIsland={selectedIsland}
         onSelectIsland={onSelectIsland}
+        frequencyEnabled={frequency.enabled}
       />
+      {frequency.enabled && <FrequencyChart frequency={frequency} />}
     </section>
   );
 }

@@ -18,3 +18,13 @@ export function districtStatus(island: {
 export function sortDistricts(islands: readonly IslandStats[]): IslandStats[] {
   return [...islands].sort((a, b) => b.tiles - a.tiles || a.number - b.number);
 }
+
+/** Colour of an island's reserve chip: what losing its largest unit would cause. */
+export function reserveTone(
+  island: Pick<IslandStats, 'reserveStatus' | 'largestUnit'>,
+): 'ok' | 'warn' | 'danger' | 'none' {
+  if (island.largestUnit <= 0) return 'none';
+  if (island.reserveStatus === 'blackout') return 'danger';
+  if (island.reserveStatus === 'shedding') return 'warn';
+  return 'ok';
+}

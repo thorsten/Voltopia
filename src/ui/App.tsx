@@ -9,6 +9,7 @@ import { DiagnosticsPanel } from './DiagnosticsPanel.tsx';
 import { DisasterBanner } from './DisasterBanner.tsx';
 import { HudConsole } from './HudConsole.tsx';
 import { TimeControls } from './TimeControls.tsx';
+import { FrequencyBanner } from './FrequencyBanner.tsx';
 import { TileInspector } from './TileInspector.tsx';
 import { HelpPage } from './HelpPage.tsx';
 import { ImprintPage } from './ImprintPage.tsx';
@@ -370,6 +371,8 @@ function Game({
   // through the same pending-options reload as the new-game dialog.
   // start_new_city always supplies disasterScale, but NewCityOptions
   // leaves it optional (other callers may not), so fill the default here too.
+  const playAlarm = useCallback(() => sound.play('alarm'), []);
+
   const startNewCityFromTool = useCallback((options: NewCityOptions) => {
     storePendingNewGame({
       ...options,
@@ -535,6 +538,9 @@ function Game({
               onStrike={() => sound.play('alarm')}
             />
           )}
+          {stats?.frequency.enabled && (
+            <FrequencyBanner frequency={stats.frequency} onBlackout={playAlarm} />
+          )}
           {settings.diagnostics && rendererReady && (
             <DiagnosticsPanel
               rendererRef={rendererRef}
@@ -590,7 +596,11 @@ function Game({
             {/* Bottom-anchored like the left cluster, which also keeps it
                 clear of the console drawer hanging down from the top. */}
             {selectedTile !== null && stats?.inspected && (
-              <TileInspector info={stats.inspected} onClose={clearSelectedTile} />
+              <TileInspector
+                info={stats.inspected}
+                frequencyEnabled={stats.frequency.enabled}
+                onClose={clearSelectedTile}
+              />
             )}
             <footer className="hud-plate hud-footer">
               {stats?.origin?.source === 'osm' && <OsmAttribution />}

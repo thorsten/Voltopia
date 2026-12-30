@@ -81,6 +81,7 @@ export function HudConsole({
             islands={stats.islands}
             selectedIsland={selectedIsland}
             onSelectIsland={onSelectIsland}
+            frequency={stats.frequency}
           />
           <BudgetPanel
             budget={stats.budget}

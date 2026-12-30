@@ -1102,6 +1102,27 @@ body,
   color: var(--hud-muted);
 }
 
+.district-reserve {
+  flex: none;
+  font-size: 0.85em;
+}
+
+.district-reserve.ok {
+  color: var(--hud-positive-strong);
+}
+
+.district-reserve.warn {
+  color: var(--hud-warn);
+}
+
+.district-reserve.danger {
+  color: var(--hud-negative-strong);
+}
+
+.frequency-chart {
+  height: 60px;
+}
+
 /* ---- day graph ---- */
 
 /* Compact chip in the energy row: enough to read the shape of the day

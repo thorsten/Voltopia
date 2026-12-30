@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IslandStats } from '../shared/types.ts';
-import { districtStatus, sortDistricts } from './districtStatus.ts';
+import { districtStatus, reserveTone, sortDistricts } from './districtStatus.ts';
 
 function island(overrides: Partial<IslandStats> = {}): IslandStats {
   return {
@@ -68,5 +68,14 @@ describe('sortDistricts', () => {
 
   it('returns an empty list for an empty input', () => {
     expect(sortDistricts([])).toEqual([]);
+  });
+});
+
+describe('reserveTone', () => {
+  it('maps the reserve status, none without a unit', () => {
+    expect(reserveTone({ reserveStatus: 'ok', largestUnit: 30 })).toBe('ok');
+    expect(reserveTone({ reserveStatus: 'shedding', largestUnit: 30 })).toBe('warn');
+    expect(reserveTone({ reserveStatus: 'blackout', largestUnit: 30 })).toBe('danger');
+    expect(reserveTone({ reserveStatus: 'ok', largestUnit: 0 })).toBe('none');
   });
 });

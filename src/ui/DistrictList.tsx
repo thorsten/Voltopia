@@ -1,6 +1,12 @@
 import type { IslandStats } from '../shared/types.ts';
-import { districtStatus, sortDistricts } from './districtStatus.ts';
-import { useI18n } from './i18n.tsx';
+import { countdownParts } from './DisasterBanner.tsx';
+import { districtStatus, reserveTone, sortDistricts } from './districtStatus.ts';
+import { useI18n, type TranslationKey } from './i18n.tsx';
+
+function formatTicks(ticks: number): string {
+  const { hours, minutes } = countdownParts(ticks);
+  return `${hours}:${String(minutes).padStart(2, '0')}`;
+}
 
 function formatEnergy(value: number): string {
   return value.toFixed(1);
@@ -14,10 +20,12 @@ function formatEnergy(value: number): string {
 function DistrictRow({
   island,
   selected,
+  frequencyEnabled,
   onSelect,
 }: {
   island: IslandStats;
   selected: boolean;
+  frequencyEnabled: boolean;
   onSelect: () => void;
 }) {
   const { t } = useI18n();
@@ -50,6 +58,19 @@ function DistrictRow({
       <span className={`district-link ${island.substations === 0 ? 'none' : ''}`}>
         ⇄ {island.substations}
       </span>
+      {frequencyEnabled && reserveTone(island) !== 'none' && (
+        <span
+          className={`district-reserve ${reserveTone(island)}`}
+          data-testid="district-reserve"
+          title={t('energy.districts.reserve.hint', { unit: Math.round(island.largestUnit) })}
+        >
+          {island.outage
+            ? t(`energy.districts.outage.${island.outage.kind}` as TranslationKey, {
+                time: formatTicks(island.outage.ticksLeft),
+              })
+            : t('energy.districts.reserve', { loss: Math.round(island.maxSurvivableLoss) })}
+        </span>
+      )}
       <span className="district-status">{t(`energy.districts.${status}`)}</span>
     </button>
   );
@@ -65,10 +86,12 @@ export function DistrictList({
   islands,
   selectedIsland,
   onSelectIsland,
+  frequencyEnabled = false,
 }: {
   islands: IslandStats[];
   selectedIsland: number;
   onSelectIsland: (n: number) => void;
+  frequencyEnabled?: boolean;
 }) {
   const { t } = useI18n();
   return (
@@ -80,6 +103,7 @@ export function DistrictList({
           key={island.number}
           island={island}
           selected={selectedIsland === island.number}
+          frequencyEnabled={frequencyEnabled}
           onSelect={() => onSelectIsland(selectedIsland === island.number ? 0 : island.number)}
         />
       ))}
