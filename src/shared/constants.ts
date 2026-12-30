@@ -1146,6 +1146,49 @@ export const BALANCE = {
     goalShedEnergy: 20_000,
   },
 
+  /**
+   * Grid frequency (new-game toggle): a trip runs a 30 s simulation in
+   * 0.25 s steps. Inertia is spinning output × H seconds; reserve
+   * sources answer after their delay and ramp. Tuned by the probe in
+   * docs/idea.md (grid frequency).
+   */
+  frequency: {
+    baseHz: 50,
+    /** Lowest value the simulation reaches: the island is dark long before. */
+    floorHz: 45,
+    stepSeconds: 0.25,
+    steps: 120,
+    /** Share of the gap to 50 Hz closed per second once the loss is covered. */
+    recoveryPerSecond: 0.1,
+    /** Inertia floor as seconds × load, so an island without machines stays finite. */
+    minInertiaSeconds: 1,
+    inertiaSeconds: { biogas: 4, geothermal: 4, hydro: 3, pumped: 3, tidal: 2 },
+    /** The outer grid behind a substation: H seconds × free import headroom. */
+    linkInertiaSeconds: 6,
+    response: {
+      link: { delay: 0, ramp: 0 },
+      battery: { delay: 0.25, ramp: 0 },
+      demandResponse: { delay: 2, ramp: 0 },
+      pumped: { delay: 5, ramp: 0 },
+      biogas: { delay: 1, ramp: 10 },
+    },
+    sheddingThresholdHz: 49,
+    blackoutThresholdHz: 47.5,
+    shedStepHz: 0.2,
+    shedStepShare: 0.1,
+    maxShedShare: 0.6,
+    /** Random trips per island per in-game day. */
+    tripRatePerDay: 1 / 7,
+    /** A non-dispatchable generation drop above this share of load in one tick is a trip. */
+    dropTripShare: 0.1,
+    sheddingTicks: 20,
+    blackStartTicks: 60,
+    restoreSteps: 4,
+    restoreStepTicks: 10,
+    bisectionIterations: 12,
+    logSize: 20,
+  },
+
   happiness: {
     /** Smoothing factor per tick toward the target happiness. */
     smoothing: 0.02,
