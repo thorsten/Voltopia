@@ -217,12 +217,44 @@ describe('trips', () => {
     const wind = state.lastEnergy.wind;
     expect(wind).toBeGreaterThan(0);
     poolForIsland(state, 1).frequencyPrev!.slack = 0;
+    state.disasters.active.push({ kind: DisasterKind.Storm } as never);
     state.weather.windSpeed = BALANCE.energy.windCutOutSpeed + 0.05;
     energyStep(state, { chargingByIsland: charging(state) });
     const event = state.frequencyLog.at(-1);
     expect(event?.cause).toBe('storm');
     expect(event?.source).toBe('wind');
     expect(event?.loss).toBeCloseTo(wind);
+  });
+
+  it('a wind cut-out without an active storm does not trip', () => {
+    const state = town();
+    placePlant(state, at(4, 8), PlantType.WindTurbine);
+    recomputeGrid(state);
+    state.weather.windSpeed = 0.5;
+    energyStep(state, { chargingByIsland: charging(state) });
+    expect(state.lastEnergy.wind).toBeGreaterThan(0);
+    poolForIsland(state, 1).frequencyPrev!.slack = 0;
+    state.weather.windSpeed = BALANCE.energy.windCutOutSpeed + 0.05;
+    energyStep(state, { chargingByIsland: charging(state) });
+    expect(state.lastEnergy.wind).toBe(0);
+    expect(state.frequencyLog).toHaveLength(0);
+  });
+
+  it('a substation lends link support while importing nothing', () => {
+    const state = town();
+    state.tick = 20; // refresh the cached figures
+    energyStep(state, { chargingByIsland: charging(state) });
+    const without = state.lastIslands[0].maxSurvivableLoss;
+    placePlant(state, at(3, 4), PlantType.Substation);
+    recomputeGrid(state);
+    state.tick = 40;
+    energyStep(state, { chargingByIsland: charging(state) });
+    const island = state.lastIslands[0];
+    expect(island.substations).toBe(1);
+    expect(state.lastEnergy.gridImport).toBe(0);
+    expect(island.maxSurvivableLoss).toBeGreaterThanOrEqual(
+      without + BALANCE.frequency.linkSupportPerSubstation,
+    );
   });
 
   it('a random trip on an island without reserve ends in an outage', () => {

@@ -1422,8 +1422,8 @@ export function createAgentTools(ctx: AgentContext): AgentTool[] {
       description:
         'Grid frequency: whether this city has it, and the last sudden losses of generation ' +
         '(trips) — when, which district, the cause (random: a plant or the import link ' +
-        'tripping; storm: a high-wind cut-out of the wind fleet or a plant lost during a ' +
-        'storm; disconnect: a generating plant taken off the grid by bulldozing, damage or a ' +
+        'tripping; storm: a high-wind cut-out of the wind fleet during a storm, or a plant lost in ' +
+        'one; disconnect: a generating plant taken off the grid by bulldozing, damage or a ' +
         'cut line), the power lost, the lowest frequency reached (Hz) and the consequence: ' +
         'held, load shedding (a share of buildings dark for a while) or a blackout. Gradual ' +
         'changes such as clouds or sunset never trip. Islands ride through a trip with ' +

@@ -8,8 +8,8 @@ export interface ReserveInput {
   load: number;
   /** Spinning output per inertia class this tick. */
   spinning: { biogas: number; geothermal: number; hydro: number; pumped: number; tidal: number };
-  /** Free import capacity of the island's link (0 without a substation). */
-  linkHeadroom: number;
+  /** Frequency support of the outer grid through the island's substations (0 without one). */
+  linkSupport: number;
   /** Free battery discharge power plus charging that can stop. */
   battery: number;
   /** Free pumped-storage turbine power plus pumping that can stop. */
@@ -51,7 +51,7 @@ function inertia(input: ReserveInput): number {
     s.hydro * h.hydro +
     s.pumped * h.pumped +
     s.tidal * h.tidal;
-  const outerGrid = BALANCE.frequency.linkInertiaSeconds * Math.max(0, input.linkHeadroom);
+  const outerGrid = BALANCE.frequency.linkInertiaSeconds * Math.max(0, input.linkSupport);
   return Math.max(machines + outerGrid, BALANCE.frequency.minInertiaSeconds * input.load);
 }
 
@@ -83,7 +83,7 @@ export function simulateTrip(input: TripInput): TripResult {
   for (let i = 1; i <= f.steps; i++) {
     const t = i * f.stepSeconds;
     const response =
-      delivered(r.link, input.linkHeadroom, t) +
+      delivered(r.link, input.linkSupport, t) +
       delivered(r.battery, input.battery, t) +
       delivered(r.demandResponse, input.demandResponse, t) +
       delivered(r.pumped, input.pumped, t) +
@@ -107,7 +107,7 @@ export function maxSurvivableLoss(input: ReserveInput): number {
   let low = 0;
   let high =
     input.load +
-    input.linkHeadroom +
+    input.linkSupport +
     input.battery +
     input.pumped +
     input.demandResponse +

@@ -83,6 +83,7 @@ export interface IslandFrequencyInput {
     runOfRiverPlants: number;
     tidalPlants: number;
     geothermalPlants: number;
+    substations: number;
   };
   batteryPowerLimit: number;
   batteryStored: number;
@@ -188,7 +189,8 @@ function reserveOf(island: IslandFrequencyInput, pool: IslandPool): ReserveInput
       pumped: Math.max(0, -r.pumpedDelta),
       tidal: r.tidal,
     },
-    linkHeadroom: Math.max(0, r.importCapacity - r.gridImport),
+    // The outer grid's primary response, independent of the import contract.
+    linkSupport: island.census.substations * BALANCE.frequency.linkSupportPerSubstation,
     battery: freeStorage(island.batteryPowerLimit, island.batteryStored, r.batteryDelta),
     pumped: freeStorage(island.pumpedPowerLimit, island.pumpedStored, r.pumpedDelta),
     demandResponse: island.demandResponseActive
@@ -225,8 +227,8 @@ function withoutTripped(reserve: ReserveInput, source: string, loss: number): Re
   if (source === 'geothermal') s.geothermal = Math.max(0, s.geothermal - loss);
   if (source === 'hydro') s.hydro = Math.max(0, s.hydro - loss);
   if (source === 'tidal') s.tidal = Math.max(0, s.tidal - loss);
-  const linkHeadroom = source === 'link' ? 0 : reserve.linkHeadroom;
-  return { ...reserve, spinning: s, linkHeadroom };
+  const linkSupport = source === 'link' ? 0 : reserve.linkSupport;
+  return { ...reserve, spinning: s, linkSupport };
 }
 
 function log(state: SimState, event: FrequencyEventInfo & { trace: number[] }): void {
@@ -280,13 +282,15 @@ export function frequencyAfterBalance(
     trip = { cause: 'random', ...random };
   }
   // Below the cut-in speed the wind output is zero too, which is no trip.
-  const windCutOut = effectiveWind(state.weather) >= BALANCE.energy.windCutOutSpeed;
+  // Outside a storm, turbines ramp down in high wind (storm control) and
+  // the shortfall stays the balance's business.
+  const stormActive = state.disasters.active.some((e) => e.kind === DisasterKind.Storm);
+  const windCutOut = stormActive && effectiveWind(state.weather) >= BALANCE.energy.windCutOutSpeed;
   const lost = previous ? lostGeneration(previous, now, windCutOut) : null;
   if (previous && lost && lost.loss > 0) {
     const effective = Math.max(0, lost.loss - previous.slack);
     if (effective > 0) {
-      const storm =
-        lost.cutOut || state.disasters.active.some((e) => e.kind === DisasterKind.Storm);
+      const storm = lost.cutOut || stormActive;
       trip = {
         cause: storm ? 'storm' : 'disconnect',
         source: lost.source,

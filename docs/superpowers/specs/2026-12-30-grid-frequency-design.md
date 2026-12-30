@@ -284,14 +284,25 @@ details; the sections above are superseded where they disagree.
   unchanged, wind output now 0) — the loss is the previous wind
   output. The effective loss is that minus the previous tick's
   curtailment and export (power the island did not need). Gradual
-  changes (clouds, sunset, a calming wind) never trip. Cause `storm`
-  for a cut-out — also one in ordinary windy weather — or while a
-  storm is active, otherwise `disconnect` (bulldozing a plant or
+  changes (clouds, sunset, a calming wind) never trip. A cut-out trips
+  only while a storm disaster is active: in ordinary windy weather
+  turbines ramp down (storm control) and the shortfall stays a balance
+  deficit — the first probe saw cut-outs on one day in five, each
+  dropping the whole wind fleet. Cause `storm` for a cut-out or any
+  loss while a storm is active, otherwise `disconnect` (bulldozing a plant or
   cutting a line that carries power; help text says so). There is no
   `dropTripShare`. The previous-tick snapshot (plant counts, outputs,
   slack) lives on the island's `IslandPool` (`frequencyPrev`,
   transient, not saved), so it follows the island across
   re-partitions.
+- **Substation support is per substation, not import headroom.**
+  `ReserveInput.linkHeadroom` is now `linkSupport` = substations ×
+  `BALANCE.frequency.linkSupportPerSubstation` (150): the outer grid's
+  primary response, independent of the import contract, so a
+  substation steadies its island even while it imports at capacity
+  (import capacity is 60, below one wind turbine's output). Outer-grid
+  inertia stays `linkInertiaSeconds` × that support. A random trip of
+  the import flow (`link`) zeroes the support for that trip.
 - **A random trip's loss is the average output of one plant of the
   picked type on that island** (total output of the type / plant
   count), the type picked with probability proportional to its total

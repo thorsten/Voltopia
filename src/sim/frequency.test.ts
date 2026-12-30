@@ -10,7 +10,7 @@ function reserve(over: Partial<ReserveInput> = {}): ReserveInput {
   return {
     load: 300,
     spinning: { biogas: 0, geothermal: 0, hydro: 0, pumped: 0, tidal: 0 },
-    linkHeadroom: 0,
+    linkSupport: 0,
     battery: 0,
     pumped: 0,
     demandResponse: 0,
@@ -55,7 +55,7 @@ describe('simulateTrip', () => {
   });
 
   it('a link with headroom holds', () => {
-    expect(simulateTrip({ ...reserve({ linkHeadroom: 60 }), loss: 50 }).consequence).toBe('held');
+    expect(simulateTrip({ ...reserve({ linkSupport: 60 }), loss: 50 }).consequence).toBe('held');
   });
 
   it('sheds in steps of 10 % per 0.2 Hz below 49 Hz, at most 60 %', () => {

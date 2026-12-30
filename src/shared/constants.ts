@@ -1168,8 +1168,15 @@ export const BALANCE = {
      */
     minInertiaSeconds: 2,
     inertiaSeconds: { biogas: 4, geothermal: 4, hydro: 3, pumped: 3, tidal: 2 },
-    /** The outer grid behind a substation: H seconds × free import headroom. */
+    /** The outer grid behind a substation: H seconds × its link support. */
     linkInertiaSeconds: 6,
+    /**
+     * Primary frequency response of the outer grid through one
+     * substation (EU/tick, instant), independent of the import
+     * contract: a substation steadies its island even while it imports
+     * at full capacity.
+     */
+    linkSupportPerSubstation: 150,
     response: {
       link: { delay: 0, ramp: 0 },
       battery: { delay: 0.25, ramp: 0 },
