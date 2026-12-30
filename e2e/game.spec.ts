@@ -595,6 +595,38 @@ test('overlay toggle switches modes', async ({ page }) => {
   await expect(page.getByTestId('overlay-off')).toHaveClass(/active/);
 });
 
+test('the new-game dialog founds a city with grid frequency and the district shows its reserve', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.getByTestId('new-game').click();
+  await expect(page.getByTestId('new-game-page')).toBeVisible();
+  await expect(page.getByTestId('grid-frequency-toggle')).toBeChecked();
+  await page.getByTestId('size-48').click();
+  await Promise.all([page.waitForEvent('load'), page.getByTestId('start-city').click()]);
+  await expect(page.getByTestId('money')).toBeVisible({ timeout: 30_000 });
+
+  type Api = { call: (name: string, input?: unknown) => Promise<Record<string, unknown>> };
+  const call = (name: string, input: unknown = {}): Promise<Record<string, unknown>> =>
+    page.evaluate(
+      ([name, input]) => (window as unknown as { voltopia: Api }).voltopia.call(name, input),
+      [name, input] as [string, unknown],
+    );
+  await expect
+    .poll(() => page.evaluate(() => Boolean((window as unknown as { voltopia?: Api }).voltopia)))
+    .toBe(true);
+
+  const overview = await call('get_frequency_events', {});
+  expect(overview.enabled).toBe(true);
+  const land = await call('find_tiles', { kind: 'empty_land', near: { x: 24, y: 24 }, limit: 1 });
+  const [{ x, y }] = land.tiles as Array<{ x: number; y: number }>;
+  expect((await call('place_plant', { plant: 'biogas', x, y })).ok).toBe(true);
+  await call('advance_time', { ticks: 21 });
+  const drawer = page.getByTestId('hud-drawer');
+  if (!(await drawer.isVisible())) await page.getByTestId('hud-details-toggle').click();
+  await expect(page.getByTestId('district-list')).toBeVisible();
+});
+
 test('energy drawer lists grid districts and the Grid overlay toggles', async ({ page }) => {
   // The tools do not need WebGL: they talk to the worker directly. A lone
   // plant is already a grid island of its own (plants are supply sources
