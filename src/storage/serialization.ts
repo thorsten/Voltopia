@@ -269,6 +269,7 @@ const FIELD_READERS: FieldReaders = {
   },
   scenario: (value) => (isSavedScenario(value) ? value : undefined),
   sandbox: (value) => (value === true ? true : undefined),
+  gridFrequency: (value) => (value === true ? true : undefined),
   smartCharging: bool,
   storedEnergy: num,
   // Pairs of (tile index, level), taken whole or not at all: dropping a

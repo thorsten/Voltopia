@@ -1166,6 +1166,8 @@ export interface SaveGame {
   scenario?: SavedScenario;
   /** Sandbox city (absent in older saves → false). */
   sandbox?: boolean;
+  /** Founded with grid frequency (absent in older saves → off). */
+  gridFrequency?: true;
   /** Imported-town origin for the attribution (absent for generated maps and older saves). */
   origin?: TownOrigin;
   /** Snow cover 0..1 (absent in older saves → 0). */

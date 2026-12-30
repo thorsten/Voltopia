@@ -84,6 +84,7 @@ export class SimEngine {
           this.state = createSimState(command.seed, layout.size, command.startingMoney);
           this.state.disasterScale = command.disasterScale ?? 1;
           this.state.sandbox = command.sandbox === true;
+          this.state.gridFrequency = command.gridFrequency === true;
           generateGeothermal(this.state);
           discoverGeothermalFields(this.state);
           applyTownLayout(this.state, layout);
@@ -94,6 +95,7 @@ export class SimEngine {
           // unless the caller (the new-game dialog, or an agent) chose one.
           this.state.disasterScale = command.disasterScale ?? 1;
           this.state.sandbox = command.sandbox === true;
+          this.state.gridFrequency = command.gridFrequency === true;
           generateTerrain(this.state);
           generateWater(this.state);
           generateGeothermal(this.state);

@@ -1020,3 +1020,17 @@ describe('island pool outage save', () => {
     expect(poolForIsland(oldLoaded, 1).outage).toBeUndefined();
   });
 });
+
+describe('grid frequency flag', () => {
+  it('saves the grid frequency flag only when on', () => {
+    const state = createSimState(1, 16);
+    expect(state.gridFrequency).toBe(false);
+    expect('gridFrequency' in serializeState(state)).toBe(false);
+    state.gridFrequency = true;
+    const save = serializeState(state);
+    expect(save.gridFrequency).toBe(true);
+    expect(deserializeState(save).gridFrequency).toBe(true);
+    const { gridFrequency: _drop, ...old } = save;
+    expect(deserializeState(old).gridFrequency).toBe(false);
+  });
+});

@@ -35,6 +35,7 @@ type SimCommandBody =
       scenario?: ScenarioId;
       /** Free play with the treasury pinned (new free cities only; scenarios ignore it). */
       sandbox?: boolean;
+      gridFrequency?: boolean;
       /**
        * Free city built from an imported town (src/import/). Ignored with
        * `save`, exclusive with `scenario`; an invalid layout falls back to

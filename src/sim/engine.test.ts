@@ -126,6 +126,15 @@ describe('SimEngine basics', () => {
     }
   });
 
+  it('init founds a city with grid frequency only when asked', () => {
+    const on = makeEngine(3, 16);
+    on.applyCommand({ type: 'init', seed: 3, size: 16, gridFrequency: true });
+    expect(on.state.gridFrequency).toBe(true);
+    const off = makeEngine(3, 16);
+    off.applyCommand({ type: 'init', seed: 3, size: 16 });
+    expect(off.state.gridFrequency).toBe(false);
+  });
+
   it('re-inits into a fresh state without a save', () => {
     const engine = makeEngine(1, 8);
     engine.tick();

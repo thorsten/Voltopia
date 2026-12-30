@@ -359,6 +359,8 @@ export interface SimState {
   money: number;
   /** Founded as a sandbox (free play only); fixed for the city's life. */
   sandbox: boolean;
+  /** Founded with grid frequency (trips, load shedding, blackouts); fixed for the city's life. */
+  gridFrequency: boolean;
   taxRate: number;
   /** Storage trades on the spot market: sell at scarcity, buy cheap. */
   marketTrading: boolean;
@@ -761,6 +763,7 @@ export function createSimState(
     // branch instead (see applyCommand('init') in engine.ts).
     disasterScale: 0,
     sandbox: false,
+    gridFrequency: false,
     lastRepairCost: 0,
     vehicles: [],
     vans: [],
@@ -1392,6 +1395,7 @@ export function serializeState(state: SimState): SaveGame {
     rules: { ...state.rules },
     ...(state.scenario ? { scenario: structuredClone(state.scenario) } : {}),
     ...(state.sandbox ? { sandbox: true } : {}),
+    ...(state.gridFrequency ? { gridFrequency: true as const } : {}),
     ...(state.origin ? { origin: structuredClone(state.origin) } : {}),
     snowpack: state.weather.snowpack,
     insulation: state.insulation,
@@ -1562,6 +1566,7 @@ export function deserializeState(save: SaveGame): SimState {
   state.money = save.money;
   // Sandbox is free play only: a save that also names a scenario is not one.
   state.sandbox = save.sandbox === true && !save.scenario;
+  state.gridFrequency = save.gridFrequency === true;
   // Repairs a hand-edited sandbox save with a small balance.
   pinSandboxTreasury(state);
   state.taxRate = save.taxRate;
