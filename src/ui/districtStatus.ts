@@ -28,3 +28,14 @@ export function reserveTone(
   if (island.reserveStatus === 'shedding') return 'warn';
   return 'ok';
 }
+
+/**
+ * Chip tone for a district: a running outage always shows (danger for a
+ * blackout, warn for shedding); otherwise the reserve decides.
+ */
+export function chipTone(
+  island: Pick<IslandStats, 'reserveStatus' | 'largestUnit' | 'outage'>,
+): 'ok' | 'warn' | 'danger' | 'none' {
+  if (island.outage) return island.outage.kind === 'blackout' ? 'danger' : 'warn';
+  return reserveTone(island);
+}

@@ -133,6 +133,23 @@ describe('intro triggers', () => {
     ).toBe(false);
   });
 
+  it('frequency step 1 stays open during a blackout, so the intro starts there', () => {
+    const intro = introById('frequency');
+    const dark = stats((s) => {
+      s.islands = [
+        island({
+          buildings: 10,
+          reserveStatus: 'ok',
+          outage: { kind: 'blackout', shedShare: 1, ticksLeft: 30 },
+        }),
+        island({ number: 2, substations: 1, buildings: 5 }),
+      ];
+    });
+    expect(intro.steps[0].isComplete!(dark)).toBe(false);
+    expect(intro.steps[1].isComplete!(dark)).toBe(true);
+    expect(firstOpenStep(intro, dark)).toBe(0);
+  });
+
   it('sustains for one in-game hour', () => {
     expect(INTRO_TUNING.sustainTicks).toBe(40);
   });

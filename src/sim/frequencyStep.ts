@@ -296,6 +296,9 @@ export function frequencyAfterBalance(
     slack: r.curtailment + r.gridExport,
   };
   if (load <= 0) {
+    // A dark island keeps showing its last reserve while the outage runs;
+    // without an outage there is nothing to report.
+    if (pool.outage && pool.frequencyReserve) return pool.frequencyReserve;
     delete pool.frequencyReserve;
     return NEUTRAL;
   }

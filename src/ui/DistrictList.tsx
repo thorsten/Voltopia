@@ -1,6 +1,6 @@
 import type { IslandStats } from '../shared/types.ts';
 import { countdownParts } from './DisasterBanner.tsx';
-import { districtStatus, reserveTone, sortDistricts } from './districtStatus.ts';
+import { chipTone, districtStatus, sortDistricts } from './districtStatus.ts';
 import { useI18n, type TranslationKey } from './i18n.tsx';
 
 function formatTicks(ticks: number): string {
@@ -58,9 +58,9 @@ function DistrictRow({
       <span className={`district-link ${island.substations === 0 ? 'none' : ''}`}>
         ⇄ {island.substations}
       </span>
-      {frequencyEnabled && reserveTone(island) !== 'none' && (
+      {frequencyEnabled && chipTone(island) !== 'none' && (
         <span
-          className={`district-reserve ${reserveTone(island)}`}
+          className={`district-reserve ${chipTone(island)}`}
           data-testid="district-reserve"
           title={t('energy.districts.reserve.hint', { unit: Math.round(island.largestUnit) })}
         >

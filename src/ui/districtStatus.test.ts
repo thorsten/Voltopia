@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IslandStats } from '../shared/types.ts';
-import { districtStatus, reserveTone, sortDistricts } from './districtStatus.ts';
+import { chipTone, districtStatus, reserveTone, sortDistricts } from './districtStatus.ts';
 
 function island(overrides: Partial<IslandStats> = {}): IslandStats {
   return {
@@ -77,5 +77,21 @@ describe('reserveTone', () => {
     expect(reserveTone({ reserveStatus: 'shedding', largestUnit: 30 })).toBe('warn');
     expect(reserveTone({ reserveStatus: 'blackout', largestUnit: 30 })).toBe('danger');
     expect(reserveTone({ reserveStatus: 'ok', largestUnit: 0 })).toBe('none');
+  });
+});
+
+describe('chipTone', () => {
+  const base = { reserveStatus: 'ok', largestUnit: 0 } as const;
+  it('an outage always shows: blackout danger, shedding warn', () => {
+    const out = (kind: 'blackout' | 'shedding') => ({
+      ...base,
+      outage: { kind, shedShare: 1, ticksLeft: 5 },
+    });
+    expect(chipTone(out('blackout'))).toBe('danger');
+    expect(chipTone(out('shedding'))).toBe('warn');
+  });
+  it('without an outage it follows the reserve', () => {
+    expect(chipTone({ ...base, outage: null })).toBe('none');
+    expect(chipTone({ reserveStatus: 'shedding', largestUnit: 3, outage: null })).toBe('warn');
   });
 });

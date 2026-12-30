@@ -125,6 +125,19 @@ describe('outage in the energy step', () => {
     for (const i of houses) expect(state.layers.supplied[i]).toBe(SupplyStatus.Undersupplied);
   });
 
+  it('a dark island keeps its cached reserve figures while the outage runs', () => {
+    const state = town();
+    state.tick = 20; // refresh the cached figures
+    energyStep(state, { chargingByIsland: charging(state) });
+    const cached = poolForIsland(state, 1).frequencyReserve;
+    expect(cached).toBeDefined();
+    startOutage(poolForIsland(state, 1), 'blackout', 1, state.tick);
+    energyStep(state, { chargingByIsland: charging(state) });
+    expect(state.lastEnergy.buildingConsumption).toBe(0);
+    expect(poolForIsland(state, 1).frequencyReserve).toEqual(cached);
+    expect(state.lastIslands[0].largestUnit).toBe(cached!.largestUnit);
+  });
+
   it('counts the outage down once per tick', () => {
     const state = town();
     startOutage(poolForIsland(state, 1), 'shedding', 0.3, state.tick);

@@ -179,6 +179,7 @@ export const INTROS: readonly Intro[] = [
         title: 'intro.frequency.1.title',
         body: 'intro.frequency.1.body',
         isComplete: (stats) =>
+          stats.islands.every((i) => i.outage === null) &&
           stats.islands.filter((i) => i.buildings > 0).every((i) => i.reserveStatus === 'ok'),
       },
       {
