@@ -275,6 +275,9 @@ const en = {
   'newGame.sandbox': 'Sandbox – unlimited money, no goals',
   'newGame.sandbox.hint':
     'Difficulty does not apply: money is unlimited. Disasters are off by default but can be switched on.',
+  'newGame.gridFrequency': 'Grid frequency – plants can trip; reserve keeps the lights on',
+  'newGame.gridFrequency.hint':
+    'Inertia, batteries, demand response and substations catch sudden losses. Too little reserve sheds load or blacks out a district.',
   'newGame.seed': 'Seed',
   'newGame.seedPlaceholder': 'random',
   'newGame.start': 'Found city',
@@ -1222,6 +1225,9 @@ const de: Record<TranslationKey, string> = {
   'newGame.sandbox': 'Sandbox – unbegrenztes Geld, keine Ziele',
   'newGame.sandbox.hint':
     'Die Schwierigkeit entfällt: Geld ist unbegrenzt. Katastrophen sind zunächst aus, lassen sich aber einschalten.',
+  'newGame.gridFrequency': 'Netzfrequenz – Kraftwerke können ausfallen; Reserve hält das Licht an',
+  'newGame.gridFrequency.hint':
+    'Schwungmasse, Batterien, Lastmanagement und Umspannwerke fangen plötzliche Ausfälle ab. Zu wenig Reserve führt zu Lastabwurf oder Blackout im Bezirk.',
   'newGame.seed': 'Startwert (Seed)',
   'newGame.seedPlaceholder': 'zufällig',
   'newGame.start': 'Stadt gründen',

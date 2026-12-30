@@ -48,6 +48,8 @@ export interface SimBridgeOptions {
   scenario?: ScenarioId;
   /** Found a sandbox city (brand-new free city only). */
   sandbox?: boolean;
+  /** Grid frequency for a brand-new free city. */
+  gridFrequency?: boolean;
   /** Start on an imported town (brand-new free city only; same size). */
   layout?: TownLayout;
 }
@@ -122,6 +124,7 @@ export function useSimBridge(options: SimBridgeOptions): SimBridge {
       ...(options.disasterScale !== undefined ? { disasterScale: options.disasterScale } : {}),
       ...(options.scenario ? { scenario: options.scenario } : {}),
       ...(options.sandbox ? { sandbox: true } : {}),
+      ...(options.gridFrequency ? { gridFrequency: true } : {}),
       // Typed arrays cross to the worker by structured clone.
       ...(options.layout ? { layout: options.layout } : {}),
       ...(options.save ? { save: options.save } : {}),

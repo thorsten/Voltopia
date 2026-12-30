@@ -15,6 +15,8 @@ export interface NewGameOptions {
   scenario?: ScenarioId;
   /** Sandbox free play: unlimited money, no credit, grant or goals. */
   sandbox?: boolean;
+  /** Grid frequency (trips, reserve, blackouts) for a free-play city. */
+  gridFrequency: boolean;
   /** Start on an imported town instead of a seeded map (same size). */
   layout?: TownLayout;
 }
@@ -64,6 +66,7 @@ export const DEFAULT_NEW_GAME: NewGameOptions = {
   startingMoney: BALANCE.startingMoney,
   seed: null,
   disasterScale: 1,
+  gridFrequency: true,
 };
 
 const PENDING_KEY = 'voltopia.pendingNewGame';
@@ -130,6 +133,7 @@ function readPendingNewGame(): NewGameOptions {
       disasterScale: DISASTER_LEVELS.some((level) => level.scale === parsed.disasterScale)
         ? (parsed.disasterScale as number)
         : DEFAULT_NEW_GAME.disasterScale,
+      gridFrequency: parsed.gridFrequency === false ? false : true,
       ...(scenario ? { scenario } : {}),
       // Sandbox is free play only: a scenario start never carries it.
       ...(parsed.sandbox === true && !scenario ? { sandbox: true } : {}),

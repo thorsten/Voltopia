@@ -254,6 +254,7 @@ function Game({
     disasterScale: options.disasterScale,
     ...(save === null && options.scenario ? { scenario: options.scenario } : {}),
     ...(save === null && options.sandbox ? { sandbox: true } : {}),
+    ...(save === null && options.gridFrequency ? { gridFrequency: true } : {}),
     ...(save === null && options.layout ? { layout: options.layout } : {}),
     ...(save ? { save } : {}),
   });
@@ -373,6 +374,7 @@ function Game({
     storePendingNewGame({
       ...options,
       disasterScale: options.disasterScale ?? DEFAULT_NEW_GAME.disasterScale,
+      gridFrequency: options.gridFrequency ?? DEFAULT_NEW_GAME.gridFrequency,
     });
     void cityReloader.replaceCityAndReload(null);
   }, []);

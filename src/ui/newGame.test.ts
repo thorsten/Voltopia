@@ -196,3 +196,30 @@ describe('pending town layout', () => {
     expect(m.consumePendingNewGame().layout).toBeUndefined();
   });
 });
+
+describe('pending grid frequency', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    vi.resetModules();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('defaults to on', async () => {
+    const m = await import('./newGame.ts');
+    expect(m.DEFAULT_NEW_GAME.gridFrequency).toBe(true);
+    localStorage.setItem('voltopia.pendingNewGame', JSON.stringify({}));
+    expect(m.consumePendingNewGame().gridFrequency).toBe(true);
+  });
+
+  it('reads back an explicit off', async () => {
+    const m = await import('./newGame.ts');
+    m.storePendingNewGame({ ...m.DEFAULT_NEW_GAME, gridFrequency: false });
+    expect(m.consumePendingNewGame().gridFrequency).toBe(false);
+  });
+
+  it('treats a non-boolean as the default', async () => {
+    const m = await import('./newGame.ts');
+    localStorage.setItem('voltopia.pendingNewGame', JSON.stringify({ gridFrequency: 'no' }));
+    expect(m.consumePendingNewGame().gridFrequency).toBe(true);
+  });
+});

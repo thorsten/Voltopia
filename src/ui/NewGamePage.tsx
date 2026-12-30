@@ -49,6 +49,7 @@ export function NewGamePage({
   const [seedText, setSeedText] = useState('');
   const [disasters, setDisasters] = useState<number>(DEFAULT_NEW_GAME.disasterScale);
   const [sandbox, setSandbox] = useState(false);
+  const [gridFrequency, setGridFrequency] = useState<boolean>(DEFAULT_NEW_GAME.gridFrequency);
   // Disaster level chosen before sandbox preset it to off, restored on uncheck.
   const [disastersBeforeSandbox, setDisastersBeforeSandbox] = useState(disasters);
   // The running download; aborted by Cancel, a newer load and unmount.
@@ -165,6 +166,7 @@ export function NewGamePage({
       // spots and building variants); the seed field is hidden then.
       seed: layout ? null : seedFromText(seedText),
       disasterScale: disasters,
+      gridFrequency,
       ...(sandbox ? { sandbox: true } : {}),
       ...(layout ? { layout } : {}),
     });
@@ -421,6 +423,18 @@ export function NewGamePage({
           ))}
         </div>
         <p className="option-hint">{t('newGame.disasters.hint')}</p>
+      </section>
+      <section>
+        <label className="option-toggle">
+          <input
+            type="checkbox"
+            data-testid="grid-frequency-toggle"
+            checked={gridFrequency}
+            onChange={(e) => setGridFrequency(e.target.checked)}
+          />{' '}
+          {t('newGame.gridFrequency')}
+        </label>
+        <p className="option-hint">{t('newGame.gridFrequency.hint')}</p>
       </section>
       {layout ? (
         <section>
