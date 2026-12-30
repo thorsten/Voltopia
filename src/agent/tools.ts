@@ -71,6 +71,8 @@ export interface NewCityOptions {
   disasterScale?: number;
   /** Sandbox free play: unlimited money, no credit, grant or goals. */
   sandbox?: boolean;
+  /** Grid frequency: trips, load shedding and blackouts (default on). */
+  gridFrequency?: boolean;
   /** Start on an imported town instead of a seeded map (same size). */
   layout?: TownLayout;
 }
@@ -471,15 +473,17 @@ function readNewCityOptions(
   const seed = 'seed' in input ? readInt(input, 'seed') : null;
   const sandbox = 'sandbox' in input ? readBoolean(input, 'sandbox') : false;
   const disasters = readEnum(input, 'disasters', DISASTER_LEVEL_NAMES, sandbox ? 'off' : 'normal');
+  const gridFrequency = 'gridFrequency' in input ? readBoolean(input, 'gridFrequency') : true;
   return {
     options: {
       size,
       startingMoney,
       seed,
       disasterScale: DISASTER_LEVEL_SCALE[disasters],
+      gridFrequency,
       ...(sandbox ? { sandbox: true } : {}),
     },
-    summary: { size, difficulty, seed, disasters, sandbox },
+    summary: { size, difficulty, seed, disasters, sandbox, gridFrequency },
   };
 }
 
@@ -1156,8 +1160,10 @@ export function createAgentTools(ctx: AgentContext): AgentTool[] {
         '(flexDeferred, flexRecovered, flexBacklog), the business load shed under the demand-response contract (shed), the unshifted curve, ' +
         'the sampled history of the last in-game day (oldest first), and per-island figures ' +
         '(islands: number, key, tiles, buildings, substations, generation, consumption, stored, ' +
-        'capacity, deficit, curtailment, gridImport, gridExport, importCost) — see get_game_overview ' +
-        'for the city-wide island count.',
+        'capacity, deficit, curtailment, gridImport, gridExport, importCost, maxSurvivableLoss ' +
+        '(largest sudden loss the island rides through), largestUnit, reserveStatus (ok | ' +
+        'shedding | blackout: what losing the largest unit would cause), outage (kind, ' +
+        'shedShare, ticksLeft, or null)) — see get_game_overview for the city-wide island count.',
       inputSchema: { type: 'object', properties: {} },
       annotations: { readOnlyHint: true },
       async execute() {
@@ -1408,6 +1414,38 @@ export function createAgentTools(ctx: AgentContext): AgentTool[] {
           active: d.active.map((event) => ({ ...describe(event), ticksLeft: event.ticks })),
           damagedTiles: d.damagedTiles,
           repairPerTick: round(d.repairPerTick, 3),
+        };
+      },
+    },
+    {
+      name: 'get_frequency_events',
+      description:
+        'Grid frequency: whether this city has it, and the last sudden losses of generation ' +
+        '(trips) — when, which district, the cause (random: a plant or the import link ' +
+        'tripping; storm: a high-wind cut-out of the wind fleet or a plant lost during a ' +
+        'storm; disconnect: a generating plant taken off the grid by bulldozing, damage or a ' +
+        'cut line), the power lost, the lowest frequency reached (Hz) and the consequence: ' +
+        'held, load shedding (a share of buildings dark for a while) or a blackout. Gradual ' +
+        'changes such as clouds or sunset never trip. Islands ride through a trip with ' +
+        'inertia (biogas, hydro, pumped storage, geothermal, tidal), batteries, demand ' +
+        "response or a substation. includeTrace adds the last event's frequency curve.",
+      inputSchema: {
+        type: 'object',
+        properties: { includeTrace: { type: 'boolean' } },
+      },
+      annotations: { readOnlyHint: true },
+      async execute(input) {
+        const s = requireStats(ctx);
+        const includeTrace = 'includeTrace' in input ? readBoolean(input, 'includeTrace') : false;
+        return {
+          enabled: s.frequency.enabled,
+          events: s.frequency.log.map((e) => ({
+            ...e,
+            loss: round(e.loss),
+            nadir: round(e.nadir, 2),
+            shedShare: round(e.shedShare, 2),
+          })),
+          ...(includeTrace ? { lastTrace: s.frequency.lastTrace.map((hz) => round(hz, 2)) } : {}),
         };
       },
     },
@@ -2066,7 +2104,8 @@ export function createAgentTools(ctx: AgentContext): AgentTool[] {
         `(${DIFFICULTIES.map((d) => d.id).join(', ')}), seed, sandbox and ` +
         'disasters (off, mild, normal, harsh; default normal, off in a sandbox) — the same ' +
         'intensity dial as the new-game dialog; "off" founds a city with no storms, fires or ' +
-        'floods.',
+        'floods. ' +
+        'gridFrequency (default true) adds trips, load shedding and blackouts. ',
       inputSchema: {
         type: 'object',
         properties: {
@@ -2077,6 +2116,11 @@ export function createAgentTools(ctx: AgentContext): AgentTool[] {
           sandbox: {
             type: 'boolean',
             description: 'Unlimited money, no credit, grant or goals; disasters default to off.',
+          },
+          gridFrequency: {
+            type: 'boolean',
+            description:
+              'Grid frequency (default true): sudden plant losses must be caught by inertia and fast reserve, or the district sheds load or blacks out.',
           },
         },
       },

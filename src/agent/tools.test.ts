@@ -195,6 +195,7 @@ describe('agent tools: reading', () => {
       'get_lifetime_stats',
       'get_annual_report',
       'get_disasters',
+      'get_frequency_events',
       'build_road',
       'build_power_line',
       'build_bus_stop',
@@ -235,7 +236,7 @@ describe('agent tools: reading', () => {
       expect(tool.inputSchema.type).toBe('object');
     }
     const readOnly = tools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name);
-    expect(readOnly).toHaveLength(13);
+    expect(readOnly).toHaveLength(14);
     expect(readOnly).toContain('share_city');
     const consequential = tools.filter((t) => t.annotations?.consequentialHint).map((t) => t.name);
     expect(consequential).toEqual(
@@ -875,14 +876,49 @@ describe('agent tools: building', () => {
     expect(result).toMatchObject({ ok: true, size: 48, difficulty: 'hard', seed: 7 });
     // Disaster intensity defaults to "normal" (scale 1) when the caller
     // does not choose one, exactly like the new-game dialog.
-    expect(newCities).toEqual([{ size: 48, startingMoney: 15_000, seed: 7, disasterScale: 1 }]);
+    expect(newCities).toEqual([
+      { size: 48, startingMoney: 15_000, seed: 7, disasterScale: 1, gridFrequency: true },
+    ]);
     await call('start_new_city');
     expect(newCities[1]).toEqual({
       size: 64,
       startingMoney: BALANCE.startingMoney,
       seed: null,
       disasterScale: 1,
+      gridFrequency: true,
     });
+  });
+
+  it('start_new_city passes gridFrequency false through', async () => {
+    const { call, newCities } = createHarness();
+    await call('start_new_city', { gridFrequency: false });
+    expect(newCities.at(-1)?.gridFrequency).toBe(false);
+  });
+
+  it('get_frequency_events reports the log and island reserve', async () => {
+    const { call, engine } = createHarness();
+    engine.state.gridFrequency = true;
+    engine.state.frequencyLog.push({
+      tick: 5,
+      island: 1,
+      key: 1,
+      cause: 'random',
+      source: 'biogas',
+      loss: 40,
+      nadir: 48.6,
+      consequence: 'shedding',
+      shedShare: 0.2,
+      trace: [50, 49, 48.6],
+    });
+    await call('inspect_tile', { x: 0, y: 0 });
+    const result = (await call('get_frequency_events', { includeTrace: true })) as {
+      enabled: boolean;
+      events: Array<{ cause: string; nadir: number; consequence: string }>;
+      lastTrace: number[];
+    };
+    expect(result.enabled).toBe(true);
+    expect(result.events[0]).toMatchObject({ cause: 'random', consequence: 'shedding' });
+    expect(result.lastTrace).toEqual([50, 49, 48.6]);
   });
 
   it('start_new_city maps a chosen disaster level to the host options', async () => {
@@ -910,6 +946,7 @@ describe('agent tools: building', () => {
       startingMoney: BALANCE.startingMoney,
       seed: null,
       disasterScale: 0,
+      gridFrequency: true,
       sandbox: true,
     });
     await call('start_new_city', { sandbox: true, disasters: 'mild' });
