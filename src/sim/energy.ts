@@ -4,6 +4,8 @@ import { clearForest, windForestFactor } from './forest.ts';
 import { plantPrice } from './finance.ts';
 import { FULL_HEAT } from './geothermal.ts';
 import { IDLE_HEAT, nightNeedsHeat, type HeatTickResult } from './heat.ts';
+import { countDownOutage, isShed, outageKeepShare } from './frequencyStep.ts';
+import { hashTileTick } from './hash.ts';
 import { balanceIsland, type IslandResult } from './islandBalance.ts';
 import { isIsolatedPlant, isolatedPlants, isSupplySource, recomputeGrid } from './powerGrid.ts';
 import { poolForIsland, syncIslandPools } from './islandPools.ts';
@@ -462,6 +464,10 @@ export function energyStep(state: SimState, input: EnergyTickInput): void {
     const hydrogen = poolOf(state, hydrogenTiles);
     const heatStore = poolOf(state, heatStoreTiles);
     const pumpShare = heatPlantsTotal > 0 ? c.heatPlants / heatPlantsTotal : 0;
+    const pool = poolForIsland(state, n);
+    // An island in load shedding or blackout serves only the share of
+    // its demand whose buildings are still lit (see frequencyStep.ts).
+    const keep = outageKeepShare(pool);
     const result = balanceIsland(
       {
         timeOfDay: time,
@@ -481,17 +487,17 @@ export function energyStep(state: SimState, input: EnergyTickInput): void {
         },
         biogasCapacity: c.biogasPlants * BALANCE.energy.biogasMaxOutput,
         demand: {
-          buildings: buildingDemand[n],
+          buildings: buildingDemand[n] * keep,
           // Heat the network could not deliver is heated electrically
           // on site, by the buildings it failed on.
-          heating: heatingDemand[n] + servedHeat[n] * fallbackShare,
-          cooling: coolingDemand[n],
-          charging: Math.max(0, input.chargingByIsland[n] ?? 0),
-          heatPumps: heat.pumpPower * pumpShare,
-          traction: Math.max(0, input.tractionByIsland?.[n] ?? 0),
+          heating: (heatingDemand[n] + servedHeat[n] * fallbackShare) * keep,
+          cooling: coolingDemand[n] * keep,
+          charging: Math.max(0, input.chargingByIsland[n] ?? 0) * keep,
+          heatPumps: heat.pumpPower * pumpShare * keep,
+          traction: Math.max(0, input.tractionByIsland?.[n] ?? 0) * keep,
         },
-        businessDemand: businessDemand[n],
-        industrialDemand: industrialDemand[n],
+        businessDemand: businessDemand[n] * keep,
+        industrialDemand: industrialDemand[n] * keep,
         contractedBuildings: contracted[n],
         battery: {
           ...battery,
@@ -519,7 +525,7 @@ export function energyStep(state: SimState, input: EnergyTickInput): void {
         importCapacityFactor: state.rules.importCapacityFactor,
         householdFlexShare: householdFlexShare(state),
       },
-      poolForIsland(state, n),
+      pool,
     );
     results.push(result);
 
@@ -570,9 +576,12 @@ export function energyStep(state: SimState, input: EnergyTickInput): void {
     const deficitShare =
       result.consumptionThisTick > 0 ? result.deficit / result.consumptionThisTick : 0;
     for (const index of connectedByIsland[n]) {
-      const undersupplied = deficitShare > 0 && hashTileTick(index, state.tick) < deficitShare;
+      const undersupplied =
+        isShed(pool, index) || (deficitShare > 0 && hashTileTick(index, state.tick) < deficitShare);
       setSupplied(state, index, undersupplied ? SupplyStatus.Undersupplied : SupplyStatus.Supplied);
     }
+
+    if (state.gridFrequency) countDownOutage(pool);
   }
   state.lastIslands = perIsland;
 
@@ -669,13 +678,7 @@ export function energyStep(state: SimState, input: EnergyTickInput): void {
   }
 }
 
-/** Deterministic pseudo-random value 0..1 per (tile, tick). */
-export function hashTileTick(index: number, tick: number): number {
-  let h = (index * 2654435761 + tick * 40503) >>> 0;
-  h ^= h >>> 13;
-  h = (h * 0x5bd1e995) >>> 0;
-  return (h >>> 8) / 16777216;
-}
+export { hashTileTick };
 
 function setSupplied(state: SimState, index: number, status: SupplyStatus): void {
   if (state.layers.supplied[index] !== status) {
