@@ -4,6 +4,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # three r188 removed the WebGL GTAOPass that src/render/postprocessing.ts
+      # builds on (only the WebGPU GTAONode remains). Stay on r187 until the
+      # renderer moves to WebGPU or ambient occlusion is reworked.
+      - dependency-name: three
+        versions: ['>=0.188.0']
+      - dependency-name: '@types/three'
+        versions: ['>=0.188.0']
     groups:
       minor-and-patch:
         update-types:
