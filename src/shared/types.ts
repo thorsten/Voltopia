@@ -1222,6 +1222,8 @@ export interface SaveGame {
   warmWinterTicks?: number;
   /** Deficit ticks so far today, for the districtGrid goal (absent in older saves → 0). */
   districtDeficitTicks?: number;
+  /** Shedding or blackout ticks so far today, for the stableGrid goal (absent in older saves → 0). */
+  frequencyFailures?: number;
   /** flexibleCity progress ticks (absent in older saves -> 0). */
   flexTicks?: number;
   /** Smart-meter rollout (absent in older saves: migrated from smartCharging). */

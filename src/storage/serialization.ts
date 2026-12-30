@@ -306,6 +306,7 @@ const FIELD_READERS: FieldReaders = {
   heatStored: num,
   warmWinterTicks: num,
   districtDeficitTicks: finiteNum,
+  frequencyFailures: finiteNum,
   flexTicks: finiteNum,
   smartMeters: (value) => (isSavedSmartMeters(value) ? value : undefined),
   flexBacklog: num,

@@ -577,6 +577,8 @@ export interface SimState {
     shedTotal: number;
     /** Deficit ticks seen today, for the districtGrid goal; persisted like warmWinterTicks. */
     districtDeficitTicks: number;
+    /** Ticks today with load shedding or a blackout, for the stableGrid goal; persisted. */
+    frequencyFailures: number;
   };
   /** Monotonic id source for vehicles (not persisted). */
   nextVehicleId: number;
@@ -847,6 +849,7 @@ export function createSimState(
       flexTicks: 0,
       shedTotal: 0,
       districtDeficitTicks: 0,
+      frequencyFailures: 0,
     },
     nextVehicleId: 1,
     commuteCongestion: 1,
@@ -1431,6 +1434,7 @@ export function serializeState(state: SimState): SaveGame {
     demandResponse: { active: state.demandResponse.active },
     shedTotal: state.goalProgress.shedTotal,
     districtDeficitTicks: state.goalProgress.districtDeficitTicks,
+    frequencyFailures: state.goalProgress.frequencyFailures,
     disasterScale: state.disasterScale,
     disasters: {
       nextId: state.disasters.nextId,
@@ -1632,6 +1636,7 @@ export function deserializeState(save: SaveGame): SimState {
       ? Math.max(0, save.shedTotal)
       : 0;
   state.goalProgress.districtDeficitTicks = save.districtDeficitTicks ?? 0;
+  state.goalProgress.frequencyFailures = save.frequencyFailures ?? 0;
   state.demandResponse = { active: save.demandResponse?.active === true };
   // Saves from before seasons start their year on the day they are loaded.
   state.seasonOriginDay = Math.floor(save.seasonOriginDay ?? save.tick / TICKS_PER_DAY);

@@ -95,6 +95,7 @@ export function fullSave(): FullSave {
     heatStored: 6,
     warmWinterTicks: 18,
     districtDeficitTicks: 19,
+    frequencyFailures: 3,
     flexTicks: 20,
     smartMeters: { active: true, metered: 0.5 },
     flexBacklog: 7,

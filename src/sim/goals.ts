@@ -28,6 +28,7 @@ export const GOAL_IDS = [
   'loadManager',
   'localGoods',
   'districtGrid',
+  'stableGrid',
   'railCity',
   'activeCity',
 ] as const;
@@ -303,6 +304,20 @@ export function goalsStep(state: SimState): void {
     }
     progress.districtDeficitTicks = 0;
   }
+
+  // A whole day without load shedding or a blackout (one failing tick blocks the day).
+  if (state.gridFrequency) {
+    if (state.frequencyLog.some((e) => e.tick === state.tick && e.consequence !== 'held')) {
+      progress.frequencyFailures++;
+    }
+    if (state.tick % TICKS_PER_DAY === 0) {
+      const lit = state.lastIslands.some((i) => i.buildings > 0);
+      if (!achieved.has('stableGrid') && lit && progress.frequencyFailures === 0) {
+        achieved.add('stableGrid');
+      }
+      progress.frequencyFailures = 0;
+    }
+  }
 }
 
 export function goalStates(state: SimState): GoalState[] {
@@ -312,6 +327,11 @@ export function goalStates(state: SimState): GoalState[] {
   // intensity off (an old save, or a city founded with disasters off) it
   // would sit forever as one goal nobody can complete — omit it instead so
   // the achieved/total count reflects what this city can actually reach.
-  const ids = state.disasterScale === 0 ? GOAL_IDS.filter((id) => id !== 'stormProof') : GOAL_IDS;
+  // stableGrid likewise only exists in cities founded with grid frequency.
+  const ids = GOAL_IDS.filter(
+    (id) =>
+      !(id === 'stormProof' && state.disasterScale === 0) &&
+      !(id === 'stableGrid' && !state.gridFrequency),
+  );
   return ids.map((id) => ({ id, achieved: state.goalsAchieved.has(id) }));
 }

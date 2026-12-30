@@ -782,6 +782,90 @@ describe('districtGrid', () => {
   });
 });
 
+describe('stableGrid', () => {
+  // Adapted from the brief: drives goalsStep directly with a lit island, like the districtGrid tests.
+  function litCity(): SimState {
+    const state = createSimState(1, SIZE);
+    state.gridFrequency = true;
+    state.lastIslands = [
+      {
+        number: 1,
+        key: 0,
+        tiles: 40,
+        buildings: 5,
+        substations: 0,
+        generation: 10,
+        consumption: 5,
+        stored: 0,
+        capacity: 0,
+        deficit: 0,
+        curtailment: 0,
+        gridImport: 0,
+        gridExport: 0,
+        importCost: 0,
+        maxSurvivableLoss: 0,
+        largestUnit: 0,
+        reserveStatus: 'ok',
+        outage: null,
+      },
+    ];
+    state.tick = TICKS_PER_DAY;
+    return state;
+  }
+  const event = (tick: number, consequence: 'held' | 'shedding' | 'blackout') =>
+    ({ tick, consequence, trace: [] }) as unknown as SimState['frequencyLog'][number];
+
+  it('is hidden without grid frequency', () => {
+    const state = createSimState(1, 16);
+    expect(goalStates(state).some((g) => g.id === 'stableGrid')).toBe(false);
+    state.gridFrequency = true;
+    expect(goalStates(state).some((g) => g.id === 'stableGrid')).toBe(true);
+  });
+
+  it('is won by a day without shedding or blackout on an island with buildings', () => {
+    const state = litCity();
+    goalsStep(state);
+    expect(state.goalsAchieved.has('stableGrid')).toBe(true);
+  });
+
+  it('is not won without buildings or with grid frequency off', () => {
+    const empty = litCity();
+    empty.lastIslands[0].buildings = 0;
+    goalsStep(empty);
+    expect(empty.goalsAchieved.has('stableGrid')).toBe(false);
+    const off = litCity();
+    off.gridFrequency = false;
+    goalsStep(off);
+    expect(off.goalsAchieved.has('stableGrid')).toBe(false);
+  });
+
+  it('is not won on a day with a shedding event, and the next day starts clean', () => {
+    const state = litCity();
+    state.tick = TICKS_PER_DAY - 1;
+    state.frequencyLog.push(event(state.tick, 'shedding'), event(state.tick, 'blackout'));
+    goalsStep(state);
+    expect(state.goalProgress.frequencyFailures).toBe(1);
+    state.tick = TICKS_PER_DAY;
+    goalsStep(state);
+    expect(state.goalsAchieved.has('stableGrid')).toBe(false);
+    expect(state.goalProgress.frequencyFailures).toBe(0);
+    state.tick = TICKS_PER_DAY * 2;
+    goalsStep(state);
+    expect(state.goalsAchieved.has('stableGrid')).toBe(true);
+  });
+
+  it('ignores held events and round-trips the counter through a save', () => {
+    const state = litCity();
+    state.tick = TICKS_PER_DAY - 1;
+    state.frequencyLog.push(event(state.tick, 'held'));
+    goalsStep(state);
+    expect(state.goalProgress.frequencyFailures).toBe(0);
+    state.goalProgress.frequencyFailures = 4;
+    const back = deserializeState(serializeState(state));
+    expect(back.goalProgress.frequencyFailures).toBe(4);
+  });
+});
+
 describe('sandbox goals', () => {
   it('a sandbox city achieves no goal and lists none', () => {
     const state = createSimState(1, SIZE);
