@@ -356,15 +356,18 @@ next, roughly in the order we would build them.
   | 2 + 2 batteries (~10 %)  | 27 / 2 / 14               | 1.8                   | 0.2 %        | 243 vs 80                |
   | 3 + 9 biogas (~30 %)     | 12 / 11 / 7               | 0.9                   | 0.2 %        | 83 vs 90                 |
   | 4 + 1 substation         | 32 / 0 / 6                | 0.8                   | 0.1 %        | 155 vs 80                |
+  | 4b + 2 substations       | 36 / 0 / 0                | 0                     | 0 %          | 305 vs 120               |
 
   Changed: `BALANCE.frequency.minInertiaSeconds` 1 → 2 (idle biogas
   catches more one-plant trips; an island without reserve still goes
   dark) and the new `linkSupportPerSubstation` 150 (one substation
-  holds a wind turbine's ~80-120 EU/tick). Open: the batteries'
-  blackouts are wind trips at night, when the two batteries already
-  discharge at their power limit or are empty and have no reserve
-  left; the substation's six blackouts are all trips of the import
-  flow itself, which takes the link support with it.
+  holds a wind turbine's ~80-120 EU/tick). The batteries' blackouts are
+  wind trips at night, when the two batteries already discharge at
+  their power limit or are empty and have no reserve left — intended:
+  storage sized for energy has no reserve to spare. A tripped import
+  link takes one substation's support with it (N-1): the single
+  substation's six blackouts are all trips of the import flow itself,
+  while two substations ride through every trip.
 
 - **Policies / ordinances** (done): four switches in the console, each
   with a daily administration cost (budget line "policies"), a

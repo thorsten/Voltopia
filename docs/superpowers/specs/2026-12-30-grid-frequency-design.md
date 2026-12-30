@@ -302,7 +302,10 @@ details; the sections above are superseded where they disagree.
   substation steadies its island even while it imports at capacity
   (import capacity is 60, below one wind turbine's output). Outer-grid
   inertia stays `linkInertiaSeconds` × that support. A random trip of
-  the import flow (`link`) zeroes the support for that trip.
+  the import flow (`link`) removes one substation's support for that
+  trip (N-1): support = (substations − 1) × `linkSupportPerSubstation`,
+  never below 0. One substation alone then stands on the island's own
+  reserve; a second one rides through losing the link.
 - **A random trip's loss is the average output of one plant of the
   picked type on that island** (total output of the type / plant
   count), the type picked with probability proportional to its total

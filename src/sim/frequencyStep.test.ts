@@ -15,6 +15,7 @@ import {
   outageKeepShare,
   outageTicksRemaining,
   startOutage,
+  withoutTripped,
 } from './frequencyStep.ts';
 
 const F = BALANCE.frequency;
@@ -286,5 +287,29 @@ describe('trips', () => {
     expect(['ok', 'shedding', 'blackout']).toContain(island.reserveStatus);
     const stats = buildStats(state);
     expect(stats.frequency.enabled).toBe(true);
+  });
+});
+
+describe('link trip (N-1)', () => {
+  const reserve = (substations: number) => ({
+    load: 1000,
+    spinning: { biogas: 0, geothermal: 0, hydro: 0, pumped: 0, tidal: 0 },
+    linkSupport: substations * F.linkSupportPerSubstation,
+    battery: 0,
+    pumped: 0,
+    demandResponse: 0,
+    biogas: 0,
+  });
+
+  it('one substation loses all its support when its link trips', () => {
+    expect(withoutTripped(reserve(1), 'link', 60).linkSupport).toBe(0);
+  });
+
+  it('two substations keep one substation of support', () => {
+    expect(withoutTripped(reserve(2), 'link', 60).linkSupport).toBe(F.linkSupportPerSubstation);
+  });
+
+  it('a plant trip leaves the link support alone', () => {
+    expect(withoutTripped(reserve(1), 'wind', 80).linkSupport).toBe(F.linkSupportPerSubstation);
   });
 });

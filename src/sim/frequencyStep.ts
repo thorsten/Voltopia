@@ -220,14 +220,21 @@ function units(
     .map((u) => ({ source: u.source, total: u.total, each: u.total / u.count }));
 }
 
-/** A spinning source loses the tripped plant's inertia too. */
-function withoutTripped(reserve: ReserveInput, source: string, loss: number): ReserveInput {
+/**
+ * The reserve left after a unit trips: a spinning source loses the
+ * tripped plant's inertia too, and a tripped import link takes one
+ * substation's support with it (N-1: a second substation still helps).
+ */
+export function withoutTripped(reserve: ReserveInput, source: string, loss: number): ReserveInput {
   const s = { ...reserve.spinning };
   if (source === 'biogas') s.biogas = Math.max(0, s.biogas - loss);
   if (source === 'geothermal') s.geothermal = Math.max(0, s.geothermal - loss);
   if (source === 'hydro') s.hydro = Math.max(0, s.hydro - loss);
   if (source === 'tidal') s.tidal = Math.max(0, s.tidal - loss);
-  const linkSupport = source === 'link' ? 0 : reserve.linkSupport;
+  const linkSupport =
+    source === 'link'
+      ? Math.max(0, reserve.linkSupport - BALANCE.frequency.linkSupportPerSubstation)
+      : reserve.linkSupport;
   return { ...reserve, spinning: s, linkSupport };
 }
 
